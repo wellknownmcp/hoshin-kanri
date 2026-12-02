@@ -128,7 +128,11 @@ West elements carry an `indicatorType`:
   week, cycle time, completion rate.
 
 An East or South element is **balanced** when it is correlated to at least one
-of each. The score is `balanced / analysed` across East and South combined.
+of each. Since 4.10.1 the credit is partial: a balanced element counts 1, an
+element reaching one type only counts 1/2, an element with no KPI counts 0. The
+score is the total credit divided by the number of analysed elements, across
+East and South combined. (Before 4.10.1 it was all-or-nothing: an initiative
+measured by its leading indicator alone counted as a failure.)
 
 Both types are required because one alone cannot be acted on: leading
 indicators tell you whether you are doing the work, lagging indicators tell you
@@ -216,9 +220,9 @@ your own mapping for display. Renaming them would break existing consumers.
       ]
     },
     "indicatorBalance": {
-      "score": 40,
+      "score": 39,
       "kpiStats": { "total": 4, "result": 2, "performance": 1, "unclassified": 1 },
-      "east":  { "total": 5, "balanced": 1, "score": 20, "details": [] },
+      "east":  { "total": 5, "balanced": 1, "score": 30, "details": [] },
       "south": { "total": 4, "balanced": 2, "score": 50, "details": [] },
       "unbalancedElements": [
         { "id": "uuid5", "title": "Objective A", "hasResult": true, "hasPerformance": false, "balanced": false, "missing": "performance" }

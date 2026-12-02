@@ -95,9 +95,10 @@ collection recipe in your own configuration: they are how you work, not the stra
   amounts, salaries): upsert_element with visibility. Public pages and external pictures leave it out, with its links.
 - A KPI measures an annual objective through the initiatives that serve it. Give each KPI indicator_type
   (result or performance) and a definition (set_kpi_definition), so another agent computes it the same way.
-  The indicator balance of the score counts an annual objective or an initiative as balanced when it reaches at
-  least one result KPI and one performance KPI (an objective through its initiatives). Link a KPI only where it
-  truly measures the line: a balance bought with artificial links misleads the committee.
+  The indicator balance of the score gives an annual objective or an initiative full credit when it reaches at
+  least one result KPI and one performance KPI (an objective through its initiatives), half credit with one type,
+  none without a KPI. Link a KPI only where it truly measures the line: a balance bought with artificial links
+  misleads the committee.
 - Each initiative gets a sheet a committee reads in two minutes (upsert_initiative_sheet). When an execution tool
   holds the project, set external_ref, keep the tasks there and the sheet as its summary.`,
   coaching: `Coaching the owner of an initiative: you ask five questions, the person answers. You never propose

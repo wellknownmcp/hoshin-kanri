@@ -348,18 +348,23 @@ function calculateIndicatorBalance(elements, correlations) {
   const eastAnalysis = analyzeIndicatorLinks(measuredEast, resultIndicators, performanceIndicators, eastKpis);
   const southAnalysis = analyzeIndicatorLinks(elements.south, resultIndicators, performanceIndicators, adjacency);
 
+  // Credit per element: 1 when it reaches both KPI types, 1/2 when it reaches one,
+  // 0 when none (2026-12-02). With all-or-nothing, an initiative measured by its
+  // leading indicator alone counted as a failure, which pushed agents to add links
+  // only to raise the score (field feedback, backlog #84). A missing type still costs.
+  const credit = a => a.hasBoth + (a.hasResultOnly + a.hasPerformanceOnly) / 2;
+
   const eastScore = eastAnalysis.total > 0
-    ? Math.round((eastAnalysis.balanced / eastAnalysis.total) * 100)
+    ? Math.round((credit(eastAnalysis) / eastAnalysis.total) * 100)
     : 0;
 
   const southScore = southAnalysis.total > 0
-    ? Math.round((southAnalysis.balanced / southAnalysis.total) * 100)
+    ? Math.round((credit(southAnalysis) / southAnalysis.total) * 100)
     : (elements.south.length === 0 ? 0 : 100);
 
   const totalAnalyzed = eastAnalysis.total + southAnalysis.total;
-  const totalBalanced = eastAnalysis.balanced + southAnalysis.balanced;
   const overallScore = totalAnalyzed > 0
-    ? Math.round((totalBalanced / totalAnalyzed) * 100)
+    ? Math.round(((credit(eastAnalysis) + credit(southAnalysis)) / totalAnalyzed) * 100)
     : 0;
 
   return {
@@ -536,7 +541,10 @@ function generateSuggestions(coverage, density, orphans, chains, indicatorBalanc
     if (indicatorBalance.kpiStats.performance === 0 && indicatorBalance.kpiStats.total > 0) {
       push('balance.noPerformance', {}, 'No performance (leading) indicator defined — add KPIs measuring processes');
     }
-    const unbalanced = indicatorBalance.unbalancedElements.slice(0, 3);
+    // Worst first: an element with no KPI at all before one missing a single type.
+    const unbalanced = [...indicatorBalance.unbalancedElements]
+      .sort((a, b) => (a.missing === 'both' ? 0 : 1) - (b.missing === 'both' ? 0 : 1))
+      .slice(0, 3);
     for (const el of unbalanced) {
       if (el.missing === 'both') {
         push('balance.missingBoth', { title: el.title }, `"${el.title}" is linked to no KPI — add both result and performance`);

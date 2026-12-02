@@ -19,6 +19,10 @@
 
 ### Changed
 
+- Completeness score, indicator balance: partial credit. An initiative (or an objective, through its
+  initiatives) linked to both a result and a performance KPI counts 1, to one type only 1/2, to none 0.
+  All-or-nothing counted an initiative measured by its leading indicator alone as a failure. Suggestions
+  list elements with no KPI first. Same rule in hosted and local mode; see docs/completeness-score.md.
 - `whoami` adds a plain-words `plan.note` when the plan limits are shown but not enforced (beta).
 - `get_matrix_summary` says it carries no element titles, points to `get_matrix_data` for the full
   state, and tells where an unvalidated draft of the written frame sits

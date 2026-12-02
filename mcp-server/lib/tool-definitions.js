@@ -257,7 +257,7 @@ export const tools = [
 - Density: correlation fill rate between adjacent quadrants
 - Orphans: elements without any links
 - Chains: complete Vision→Objective→Initiative→KPI paths
-- Indicator Balance: checks if initiatives have both RESULT (lagging - measures outcomes like revenue, NPS) AND PERFORMANCE (leading - measures process like calls/week, % completion) indicators linked. An objective is judged through the KPIs of its initiatives; one with no initiative is left to Chains.
+- Indicator Balance: checks if initiatives have both RESULT (lagging - measures outcomes like revenue, NPS) AND PERFORMANCE (leading - measures process like calls/week, % completion) indicators linked. An objective is judged through the KPIs of its initiatives; one with no initiative is left to Chains. Both types = full credit, one type = half, none = zero.
 
 Ideal state: each initiative is linked to at least one result indicator AND one performance indicator. East and West do not link directly.`,
     inputSchema: {
