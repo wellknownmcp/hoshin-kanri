@@ -442,7 +442,7 @@ function getLevel(score) {
 
 function getQuadrantLabel(quadrant) {
   const labels = {
-    north: 'Vision (North)',
+    north: 'Long-term objectives (North)',
     east: 'Annual objectives (East)',
     south: 'Initiatives (South)',
     west: 'KPIs (West)'
@@ -522,7 +522,7 @@ function generateSuggestions(coverage, density, orphans, chains, indicatorBalanc
       push(
         'chains.incomplete',
         { vision: chain.vision, missing: chain.missing },
-        `Vision "${chain.vision}" has no complete chain (missing: ${missingLabels})`
+        `Long-term objective "${chain.vision}" has no complete chain (missing: ${missingLabels})`
       );
     }
   }
@@ -542,9 +542,9 @@ function generateSuggestions(coverage, density, orphans, chains, indicatorBalanc
       push('balance.noPerformance', {}, 'No performance (leading) indicator defined — add KPIs measuring processes');
     }
     // Worst first: an element with no KPI at all before one missing a single type.
-    const unbalanced = [...indicatorBalance.unbalancedElements]
-      .sort((a, b) => (a.missing === 'both' ? 0 : 1) - (b.missing === 'both' ? 0 : 1))
-      .slice(0, 3);
+    const worst = [...indicatorBalance.unbalancedElements]
+      .sort((a, b) => (a.missing === 'both' ? 0 : 1) - (b.missing === 'both' ? 0 : 1));
+    const unbalanced = worst.slice(0, 3);
     for (const el of unbalanced) {
       if (el.missing === 'both') {
         push('balance.missingBoth', { title: el.title }, `"${el.title}" is linked to no KPI — add both result and performance`);
@@ -553,6 +553,10 @@ function generateSuggestions(coverage, density, orphans, chains, indicatorBalanc
       } else if (el.missing === 'performance') {
         push('balance.missingPerformance', { title: el.title }, `"${el.title}" is missing a performance (leading) indicator`);
       }
+    }
+    if (worst.length > 3) {
+      const count = worst.length - 3;
+      push('balance.more', { count }, `${count} more objective(s) or initiative(s) lack a KPI type (details.indicatorBalance.unbalancedElements lists them all)`);
     }
   }
 
@@ -569,7 +573,7 @@ function generateAIContext(matrixName, score, level, elements, orphans, chains, 
 
   const parts = [
     `Matrix "${matrixName}" — score ${score}/100 (${level.label}).`,
-    `Elements: ${counts.north} vision(s), ${counts.east} annual objective(s), ${counts.south} initiative(s), ${counts.west} KPI(s).`
+    `Elements: ${counts.north} long-term objective(s), ${counts.east} annual objective(s), ${counts.south} initiative(s), ${counts.west} KPI(s).`
   ];
 
   if (indicatorBalance && indicatorBalance.kpiStats.total > 0) {
@@ -588,7 +592,7 @@ function generateAIContext(matrixName, score, level, elements, orphans, chains, 
     parts.push(`${orphans.count} orphan element(s) with no correlation.`);
   }
   if (chains.incomplete > 0) {
-    parts.push(`${chains.incomplete}/${chains.total} vision(s) with no complete chain down to a KPI.`);
+    parts.push(`${chains.incomplete}/${chains.total} long-term objective(s) with no complete chain down to a KPI.`);
   }
 
   if (score >= 71) {

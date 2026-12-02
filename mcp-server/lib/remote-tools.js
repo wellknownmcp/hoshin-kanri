@@ -278,7 +278,7 @@ const THEME_LEVEL_LABELS = {
   execution: 'Operational Execution (Daily)',
 };
 const MEETING_LEVEL_LABELS = { ...THEME_LEVEL_LABELS, tactical: 'Tactical (Quarterly/QBR)' };
-const QUADRANT_LABELS = { north: 'Vision (North)', east: 'Annual Objectives (East)', south: 'Initiatives (South)', west: 'KPIs (West)' };
+const QUADRANT_LABELS = { north: 'Long-term objectives (North)', east: 'Annual Objectives (East)', south: 'Initiatives (South)', west: 'KPIs (West)' };
 
 /** The cadence architecture of the organization, by level. */
 export async function managementArchitecture(api) {

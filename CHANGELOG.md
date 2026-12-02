@@ -1,5 +1,18 @@
 # Changelog
 
+## 5.0.2 — 2026-12-02
+
+From a third run by the same third-party MCP client.
+
+### Changed
+
+- The completeness score speaks of long-term objectives, not visions, for north lines: in its
+  `aiContext` text, the `chains.incomplete` suggestion and the quadrant label (the vision is the
+  written text, set with `set_strategic_context`). The suggestion parameter keeps its name `vision`.
+- Past the three elements it names, the indicator balance adds one suggestion, `balance.more`, with
+  the count of objectives and initiatives still lacking a KPI type; `details.indicatorBalance.unbalancedElements`
+  lists them all.
+
 ## 5.0.1 — 2026-12-02
 
 From a second run by a third-party MCP client (Grok) on 5.0.0.

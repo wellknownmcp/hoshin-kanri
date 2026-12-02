@@ -98,7 +98,7 @@ Finally, check search_ideas for any pending items that should be integrated.
 After your analysis, generate a Mermaid diagram showing the strategic chain status:
 \`\`\`mermaid
 graph TD
-  subgraph "Vision (North)"
+  subgraph "Long-term objectives (North)"
     N1["Objective title"]
   end
   subgraph "Annual (East)"

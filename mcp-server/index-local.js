@@ -804,7 +804,7 @@ async function handleDiagnoseThemeDeployment(args) {
   const suggestions = [];
   for (const quadrant of ['north', 'east', 'south', 'west']) {
     if (!deployment[quadrant].present) {
-      const labels = { north: 'Vision (North)', east: 'Annual Objectives (East)', south: 'Initiatives (South)', west: 'KPIs (West)' };
+      const labels = { north: 'Long-term objectives (North)', east: 'Annual Objectives (East)', south: 'Initiatives (South)', west: 'KPIs (West)' };
       suggestions.push(`Add ${labels[quadrant]} elements for theme "${themeDetail.name}"`);
     }
   }
