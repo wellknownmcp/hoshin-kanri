@@ -12,6 +12,10 @@
   Both now say long-term objectives.
 - The recommended number of elements per quadrant now matches what the completeness score counts:
   north 3 to 5, east 3 to 7, south 5 to 10, west 3 to 6 (it said "3 to 5" for every quadrant).
+- A KPI with readings takes its current value from its latest reading. `upsert_element` with a
+  different `current_value` wrote it beside the readings, so the value and its history could disagree;
+  it is now refused (`KPI_HAS_READINGS`) in hosted and local mode, and a new value goes through
+  `update_element_status` (`current_value` with `period`). Sending the stored value back still passes.
 
 ### Changed
 

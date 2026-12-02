@@ -718,6 +718,13 @@ export function createJsonStore(config) {
         const elements = matrix.elements?.[quadrant] || [];
         const el = elements.find(e => e.id === elementId);
         if (el) {
+          // Same rule as the hosted API (src/lib/element-history.ts
+          // currentValueBypassesReadings): a KPI with readings takes its value
+          // from its latest reading; the same value sent back is no change.
+          if ('currentValue' in updates && (el.measurements?.length ?? 0) > 0
+            && (updates.currentValue ?? null) !== (el.currentValue ?? null)) {
+            throw new Error('KPI_HAS_READINGS: this KPI has readings, its current value is its latest reading. Record a reading with update_element_status (current_value and period).');
+          }
           Object.assign(el, updates, { updatedAt: new Date().toISOString() });
           // The bucket is the quadrant everything else reads (score, cascade):
           // a changed quadrant field alone would leave the element where it was.

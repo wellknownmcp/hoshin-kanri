@@ -204,7 +204,8 @@ export async function updateElementStatus(api, args) {
   const fields = {};
   if (status) fields.status = status;
   if (external_ref !== undefined) fields.externalRef = external_ref || null;
-  // Clearing a KPI's value by hand stays possible; any other value is a reading.
+  // Clearing a KPI's value by hand stays possible while it has no reading (after one,
+  // the API refuses it: KPI_HAS_READINGS); any other value is a reading.
   if (current_value === '') fields.currentValue = null;
   if (current_value !== undefined && current_value !== '' && !isKpi) fields.currentValue = String(current_value);
   if (Object.keys(fields).length > 0) {

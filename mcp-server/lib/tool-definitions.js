@@ -541,7 +541,7 @@ Not available in local JSON mode (sovereign mode has no cloud page by design —
         },
         current_value: {
           type: 'string',
-          description: 'Where it stands today, e.g. "31"'
+          description: 'Where it stands today, e.g. "31". For a KPI, only while it has no reading: once it has one, its value is its latest reading, and a new value goes through update_element_status (current_value with period). A different value here is refused (KPI_HAS_READINGS).'
         },
         unit: {
           type: 'string',
