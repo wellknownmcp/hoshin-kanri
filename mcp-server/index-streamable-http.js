@@ -19,7 +19,7 @@ import { assertSafeEndpoint } from './lib/safe-endpoint.js';
 import { registerAgendaResource } from './lib/agenda-resource.js';
 import { architectureFocus, resolveToolCall, withDeprecation } from './lib/tool-aliases.js';
 import { toolCallLine } from './lib/tool-usage-log.js';
-import { apiErrorMessage, listMatrices, pickMatrix, findElement, elementBody, ideaUpdateBody, updateElementStatus, managementArchitecture, diagnoseThemeDeployment, suggestMeetingForTopic, getAgenda, scheduleReview, recordReview, getExcellenceRoadmap, assessRoadmapItem, getRoadmapTranslation, translateRoadmap, showRoadmap, compareSites, whoami, reportMissingCapability, updateMatrix, deleteMatrix, deleteElement, exportMatrixImage, getReview, upsertInitiativeSheet, setKpiDefinition, setStrategicContext, langQuery, upsertCadence, listMembers, showMatrix } from './lib/remote-tools.js';
+import { apiErrorMessage, pendingContext, viewAudienceError, listMatrices, pickMatrix, findElement, elementBody, ideaUpdateBody, updateElementStatus, managementArchitecture, diagnoseThemeDeployment, suggestMeetingForTopic, getAgenda, scheduleReview, recordReview, getExcellenceRoadmap, assessRoadmapItem, getRoadmapTranslation, translateRoadmap, showRoadmap, compareSites, whoami, reportMissingCapability, updateMatrix, deleteMatrix, deleteElement, exportMatrixImage, getReview, upsertInitiativeSheet, setKpiDefinition, setStrategicContext, langQuery, upsertCadence, listMembers, showMatrix } from './lib/remote-tools.js';
 import { toolResult } from './lib/matrix-view.js';
 import { getHelp, SERVER_INSTRUCTIONS } from './lib/help.js';
 import { allowedOrigins, originAllowed } from './lib/origin.js';
@@ -393,6 +393,8 @@ async function handleGetMatrixSummary(args, authContext) {
     correlationsCount: matrix.correlations?.length || 0,
     // Why and where to, written out: read it before the lines (set_strategic_context writes it).
     strategicContext: matrix.strategicContext ?? null,
+    // What of it waits for a person: an agent reading only this must not write it again.
+    pendingDraft: pendingContext(matrix.strategicContext),
     ideasOverview: ideasSummary.overview,
     aiContext: ideasSummary.aiPromptContext
   };
@@ -449,6 +451,7 @@ async function handleGetMatrixData(args, authContext) {
     // The written frame: purpose of the organization, vision, context and tradeoffs of
     // this matrix, the vision of the matrix above. `draft` is a proposal nobody validated.
     strategicContext: matrix.strategicContext ?? null,
+    pendingDraft: pendingContext(matrix.strategicContext),
     quadrantLabels: {
       north: getQuadrantLabel('north'),
       east: getQuadrantLabel('east'),
@@ -837,6 +840,7 @@ function createServer(authContext, era = 'legacy') {
           break;
         case 'get_matrix_data':
           // 5.0.0: list_objectives, get_matrix_summary and get_matrix_completeness are views.
+          if (viewAudienceError(args)) { result = viewAudienceError(args); break; }
           switch (args.view ?? 'full') {
             case 'full': result = await handleGetMatrixData(args, authContext); break;
             case 'summary': result = await handleGetMatrixSummary(args, authContext); break;

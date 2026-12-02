@@ -69,7 +69,7 @@ export const tools = [
   },
   {
     name: 'get_matrix_data',
-    description: `Read an X-Matrix: its frame, elements, links, values and score, whole or as one view. view "full" (default): the written frame (strategicContext, read it first), every element with status, progress, values, owner, last readings and updates, initiative sheets and KPI definitions, every correlation, and the completeness score. view "summary": counts per quadrant, key correlations, frame, ideas. view "elements": the element rows, filtered by quadrant and status; without matrix_id, those of every matrix. view "completeness": the score and its five metrics with suggestions. In the frame, what set_strategic_context wrote sits in draft until a person validates it; vision, context and tradeoffs stay null until then.
+    description: `Read an X-Matrix: its frame, elements, links, values and score, whole or as one view. view "full" (default): the written frame (strategicContext, read it first), every element with status, progress, values, owner, last readings and updates, initiative sheets and KPI definitions, every correlation, and the completeness score. view "summary": counts per quadrant, key correlations, frame, ideas. view "elements": the element rows, filtered by quadrant and status; without matrix_id, those of every matrix. view "completeness": the score and its five metrics with suggestions. In the frame, what set_strategic_context wrote sits in draft until a person validates it; vision, context and tradeoffs stay null until then, and pendingDraft (full and summary) says what waits: never write it again.
 Pass audience "external" for anything shown outside the organization: the filter of a public link applies.`,
     inputSchema: {
       type: 'object',
@@ -79,7 +79,7 @@ Pass audience "external" for anything shown outside the organization: the filter
         quadrant: { type: 'string', enum: ['north', 'east', 'south', 'west', 'all'], description: 'view "elements": north = long-term objectives, east = annual objectives, south = initiatives, west = KPIs (default all)' },
         status: { type: 'string', enum: ['draft', 'active', 'completed', 'cancelled', 'all'], description: 'view "elements": filter by status (default all)' },
         include_correlations: { type: 'boolean', description: 'view "summary": include correlations (default true)' },
-        audience: { type: 'string', enum: ['internal', 'external'], description: 'external: no internal elements, values, targets, names, readings or definitions (default internal)' },
+        audience: { type: 'string', enum: ['internal', 'external'], description: 'external (view full only, which carries the score too): no internal elements, values, targets, names, readings or definitions (default internal)' },
         lang: { type: 'string', description: 'Two-letter language of the organization purpose, when translated' }
       }
     }
@@ -108,7 +108,7 @@ Pass audience "external" for anything shown outside the organization: the filter
   {
     name: 'get_agenda',
     description:
-      'Where the organization stands in its review cycle: today (UTC), reviews ahead, last reviews and their decisions, and what is due (review to prepare or record, missing KPI reading, initiative without update, overdue action). Each item has a stable key: pass since to get only what is new. Call it first in any follow-up session and at every heartbeat (get_help topic "heartbeat").',
+      'Where the organization stands in its review cycle: today (UTC), reviews ahead, last reviews and their decisions, and what is due (review to prepare or record, missing KPI reading, initiative without update, overdue action). Each item has a stable key and names its matrix (byMatrix counts all due items per matrix, whatever since): pass since to get only what is new. Call it first in any follow-up session and at every heartbeat (get_help topic "heartbeat").',
     inputSchema: {
       type: 'object',
       properties: {

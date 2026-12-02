@@ -109,13 +109,18 @@ export function computeAgenda(input, opts) {
     const cadenceById = new Map(input.cadences.map((c) => [c.id, c]));
     const items = [];
     const calendar = [];
-    const base = { cadenceId: null, reviewId: null, elementId: null, matrixId: null, period: null, date: null };
+    const base = { cadenceId: null, reviewId: null, elementId: null, matrixId: null, matrixName: null, period: null, date: null };
     // Reviews: unrecorded, upcoming, and each cadence's next one.
     for (const r of input.reviews) {
         const c = cadenceById.get(r.cadenceId);
         if (!c || r.status !== 'scheduled')
             continue;
+        // With a matrix asked for, a review of another matrix is not its business (same rule as
+        // recentReviews below); the calendar stays organization-wide.
+        const otherMatrix = Boolean(opts.matrixId && r.matrixId && r.matrixId !== opts.matrixId);
         if (r.scheduledDate < today) {
+            if (otherMatrix)
+                continue;
             items.push({
                 ...base,
                 key: `review_unrecorded:${r.id}`,
@@ -135,7 +140,7 @@ export function computeAgenda(input, opts) {
             calendar.push({ date: r.scheduledDate, cadenceId: c.id, cadenceName: c.name, cadenceType: c.type, reviewId: r.id, status: 'scheduled' });
         }
         const prepFrom = addDays(r.scheduledDate, -prepDays(c.frequency));
-        if (prepFrom <= today) {
+        if (prepFrom <= today && !otherMatrix) {
             items.push({
                 ...base,
                 key: `review_upcoming:${r.id}`,
@@ -242,6 +247,7 @@ export function computeAgenda(input, opts) {
             summary: `Action "${a.title}" was due on ${a.dueDate}.`,
             date: a.dueDate,
             elementId: a.elementId,
+            matrixId: a.matrixId ?? null,
         });
     }
     // Excellence roadmap: a site due for an assessment, an item under its target
@@ -302,6 +308,25 @@ export function computeAgenda(input, opts) {
         notes: r.notes && r.notes.length > NOTES_MAX ? `${r.notes.slice(0, NOTES_MAX)}…` : r.notes,
         decisions: r.decisions ?? null,
     }));
+    // Each item names its matrix, and the agenda counts what is due per matrix (feedback of a
+    // third-party agent, 2026-12-02: read without matrix_id, the items of several matrices mixed).
+    const matrixNames = new Map();
+    for (const m of input.matrices ?? [])
+        matrixNames.set(m.id, m.name);
+    for (const e of [...input.kpis, ...input.initiatives])
+        if (!matrixNames.has(e.matrixId))
+            matrixNames.set(e.matrixId, e.matrixName);
+    for (const d of input.contextDrafts ?? [])
+        if (d.matrixId && !matrixNames.has(d.matrixId))
+            matrixNames.set(d.matrixId, d.name);
+    const counts = new Map();
+    for (const i of items) {
+        i.matrixName = i.matrixId ? (matrixNames.get(i.matrixId) ?? null) : null;
+        counts.set(i.matrixId, (counts.get(i.matrixId) ?? 0) + 1);
+    }
+    const byMatrix = [...counts.entries()]
+        .map(([id, openCount]) => ({ matrixId: id, matrixName: id ? (matrixNames.get(id) ?? null) : null, openCount }))
+        .sort((x, y) => y.openCount - x.openCount || (x.matrixName ?? '').localeCompare(y.matrixName ?? ''));
     const visible = since ? items.filter((i) => i.dueSince > since) : items;
     const month = today.slice(0, 7);
     return {
@@ -310,6 +335,7 @@ export function computeAgenda(input, opts) {
         since,
         openCount: items.length,
         items: visible,
+        byMatrix,
         calendar,
         recentReviews,
     };

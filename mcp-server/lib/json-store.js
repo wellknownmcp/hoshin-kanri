@@ -1165,7 +1165,10 @@ export function createJsonStore(config) {
     }));
     const kpis = [];
     const initiatives = [];
-    for (const matrix of await listMatrices()) {
+    const allMatrices = await listMatrices();
+    // Names of every matrix, archived included: the agenda names the matrix of each item.
+    const matrices = allMatrices.map((m) => ({ id: m.id, name: m.name }));
+    for (const matrix of allMatrices) {
       if (matrix.isActive === false || (matrixId && matrix.id !== matrixId)) continue;
       const active = (q) => (matrix.elements?.[q] || []).filter((el) => (el.status || 'active') === 'active');
       const base = (el) => ({ id: el.id, title: el.title, matrixId: matrix.id, matrixName: matrix.name, createdAt: el.createdAt || matrix.createdAt || '1970-01-01T00:00:00.000Z' });
@@ -1175,7 +1178,7 @@ export function createJsonStore(config) {
         initiatives.push({ ...base(el), progress: el.progress ?? null, lastUpdateAt: updates.length ? updates[updates.length - 1].createdAt : null });
       }
     }
-    return { cadences, reviews, kpis, initiatives, actions: [] };
+    return { cadences, reviews, kpis, initiatives, actions: [], matrices };
   }
 
   // ============================================

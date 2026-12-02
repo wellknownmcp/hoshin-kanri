@@ -735,6 +735,64 @@ export const CONTEXT_LOCALES = ['en', 'fr', 'es', 'pt', 'de', 'it', 'nl', 'pl', 
 /** `lang` as the API takes it: a language it knows, or nothing. */
 export const langQuery = (lang) => (CONTEXT_LOCALES.includes(lang) ? `&lang=${lang}` : '');
 
+/**
+ * The views of get_matrix_data other than full read internal data (counts, element rows,
+ * ideas, the frame with its drafts): an external reading goes through the full view, which
+ * applies the filter of a public link. Shared by both transports.
+ */
+export function viewAudienceError(args = {}) {
+  const view = args.view ?? 'full';
+  if (args.audience === 'external' && view !== 'full') {
+    return { error: `audience "external" is read with view "full" (it carries the completeness score too); view "${view}" is internal` };
+  }
+  return null;
+}
+
+/**
+ * What of the written frame waits for a person, or null (feedback of a third-party agent,
+ * 2026-12-02: reading only the summary, an agent saw vision null and wrote it again, while
+ * its first text sat in strategicContext.matrix.draft). Shared with the local mode, which
+ * has no draft and so always gets null.
+ */
+export function pendingContext(ctx) {
+  if (!ctx) return null;
+  const draft = ctx.matrix?.draft ?? null;
+  const purpose = Boolean(ctx.purpose?.draft);
+  if (!draft && !purpose) return null;
+  let sections = draft ? ['vision', 'context', 'tradeoffs'].filter((k) => (draft[k] ?? null) !== (ctx.matrix?.[k] ?? null)) : [];
+  if (draft && sections.length === 0) sections = ['visibility'];
+  const dates = [draft?.updatedAt, ctx.purpose?.draft?.updatedAt].filter(Boolean).sort();
+  // The purpose is validated at /settings/purpose of the same app as the matrix link.
+  let purposeUrl = null;
+  if (purpose && ctx.validateUrl) {
+    try {
+      purposeUrl = `${new URL(ctx.validateUrl).origin}/settings/purpose`;
+    } catch {
+      purposeUrl = null;
+    }
+  }
+  return {
+    matrixSections: sections,
+    purpose,
+    since: dates[0] ?? null,
+    validateUrl: draft ? (ctx.validateUrl ?? null) : null,
+    validatePurposeUrl: purposeUrl,
+    note:
+      'Written with set_strategic_context and waiting for a person to validate it in the app (the purpose: an admin, in the settings). Do not write it again: give the person the link. The draft text is in strategicContext.',
+  };
+}
+
+/** The purpose frames every active matrix: said when there is more than one. */
+export function purposeScope(activeMatrices) {
+  return {
+    appliesTo: 'organization',
+    activeMatrices,
+    ...(activeMatrices > 1 && {
+      warning: `The purpose belongs to the organization, not to one matrix: it frames all ${activeMatrices} active matrices. Check with the person that it fits them all; what is specific to one matrix goes in its vision.`,
+    }),
+  };
+}
+
 export const CONTEXT_UNCHANGED_NOTE =
   'Nothing to validate: this text is already the validated one, so no draft was written.';
 
@@ -746,8 +804,9 @@ export async function setStrategicContext(api, args = {}) {
   if (!hasPurpose && !hasContext) return { error: 'Nothing to change: give purpose, vision, context or tradeoffs' };
 
   let matrix = null;
+  const matrices = await listMatrices(api);
   if (hasContext) {
-    matrix = pickMatrix(await listMatrices(api), args.matrix_id);
+    matrix = pickMatrix(matrices, args.matrix_id);
     if (!matrix) return { error: args.matrix_id ? `Matrix "${args.matrix_id}" not found` : 'No X-Matrix found. Create a matrix first (create_matrix): vision, context and tradeoffs belong to a matrix.' };
   }
 
@@ -757,6 +816,7 @@ export async function setStrategicContext(api, args = {}) {
     const saved = await api('/api/purpose', { method: 'PUT', body: JSON.stringify(purpose) });
     result.purpose = saved.purpose;
     result.validatePurposeUrl = saved.validateUrl ?? null;
+    result.purposeScope = purposeScope(matrices.filter((m) => m.isActive).length);
     waiting = waiting || !!saved.purpose?.draft;
   }
   if (hasContext) {

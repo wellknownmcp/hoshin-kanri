@@ -1,5 +1,30 @@
 # Changelog
 
+## 5.0.1 — 2026-12-02
+
+From a second run by a third-party MCP client (Grok) on 5.0.0.
+
+### Added
+
+- `get_matrix_data` (views `full` and `summary`) returns `pendingDraft`: what of the written frame
+  waits for a person (sections of the matrix, the purpose), since when, and the link where it is
+  validated. Read only through the summary, a draft looked like nothing had been written, and an
+  agent wrote the frame again. Always `null` in local mode, which has no validation step.
+- `set_strategic_context` with a purpose returns `purposeScope`: the purpose belongs to the
+  organization, and with more than one active matrix the answer says it will frame all of them.
+- `get_agenda`: each item carries `matrixName`, and `byMatrix` counts the items due per matrix
+  (`matrixId` null: the organization). Read without `matrix_id`, the agenda still covers the whole
+  organization, now with each item's matrix named. An overdue action counts under the matrix of
+  its element; with `matrix_id`, reviews of another matrix are no longer listed as due.
+- `pendingDraft` also gives `validatePurposeUrl` when the purpose waits.
+
+### Fixed
+
+- `get_matrix_data` with `audience: "external"` and a view other than `full` returned internal
+  data (counts, element rows, ideas, the frame with its drafts): since 5.0.0 the views ignored the
+  audience. It is now refused; the `full` view applies the filter of a public link and carries the
+  completeness score too.
+
 ## 5.0.0 — 2026-12-02
 
 Fewer tools, shorter descriptions: 44 tools become 36, and the tool list an agent loads drops from

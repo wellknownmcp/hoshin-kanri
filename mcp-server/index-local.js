@@ -28,7 +28,7 @@ import path from 'node:path';
 import { tools, getQuadrantLabel } from './lib/tool-definitions.js';
 import { promptsList, getPromptMessages } from './lib/prompt-definitions.js';
 import { architectureFocus, resolveToolCall, withDeprecation } from './lib/tool-aliases.js';
-import { elementBody, ideaUpdateBody, matrixUpdateBody, matrixUpdateMessage, currentQuarter, comparePeriods, PERIOD_PATTERN, deletionConfirmed, readingOrigin, IMAGE_NOTE, sheetBody, kpiDefinitionBody, contextBody, purposeBody, cadenceBody, readingStatus } from './lib/remote-tools.js';
+import { elementBody, ideaUpdateBody, matrixUpdateBody, matrixUpdateMessage, currentQuarter, comparePeriods, PERIOD_PATTERN, deletionConfirmed, readingOrigin, IMAGE_NOTE, sheetBody, kpiDefinitionBody, contextBody, purposeBody, purposeScope, viewAudienceError, cadenceBody, readingStatus } from './lib/remote-tools.js';
 import { renderInitiativeSheetSvg, renderXMatrixSvg } from './lib/xmatrix-svg.js';
 import { externalMatrix } from './lib/external-view.js';
 import { toolResult, viewPayload } from './lib/matrix-view.js';
@@ -197,6 +197,7 @@ async function handleGetMatrixSummary(args) {
     },
     correlationsCount: matrix.correlations?.length || 0,
     strategicContext: await store.getStrategicContext(matrix.id),
+    pendingDraft: null, // local mode has no validation step, so nothing waits
     ideasOverview: summary.overview,
     aiContext: summary.aiPromptContext
   };
@@ -224,8 +225,8 @@ async function handleSetStrategicContext(args) {
   // Like the hosted tool: a matrix is needed for its sections only, and without
   // matrix_id it is the default one if active, else the first active one.
   let matrix = null;
+  const rows = await orderedMatrices();
   if (hasContext) {
-    const rows = await orderedMatrices();
     matrix = args.matrix_id
       ? rows.map(r => r.matrix).find(m => m && m.id === args.matrix_id)
       : rows.map(r => r.matrix).find(m => m && m.isActive !== false);
@@ -233,9 +234,11 @@ async function handleSetStrategicContext(args) {
   }
   const strategicContext = await store.setStrategicContext({ matrixId: matrix?.id ?? null, context, purpose });
   const note = 'Local mode: there is no app and no validation step, so this text is the position at once. In the hosted app an agent writes a draft and a person validates it.';
+  const hasPurpose = Object.keys(purpose).length > 0;
+  const scope = hasPurpose ? { purposeScope: purposeScope(rows.filter(r => r.matrix && r.matrix.isActive !== false).length) } : {};
   // The purpose alone: the same keys as the hosted tool, no matrix in the answer.
-  if (!matrix) return { status: 'saved', note, purpose: strategicContext.purpose };
-  return { status: 'saved', note, matrixId: matrix.id, matrixName: matrix.name, strategicContext, ...(Object.keys(purpose).length > 0 && { purpose: strategicContext.purpose }) };
+  if (!matrix) return { status: 'saved', note, purpose: strategicContext.purpose, ...scope };
+  return { status: 'saved', note, matrixId: matrix.id, matrixName: matrix.name, strategicContext, ...(hasPurpose && { purpose: strategicContext.purpose }), ...scope };
 }
 
 async function handleGetMatrixData(args) {
@@ -268,6 +271,7 @@ async function handleGetMatrixData(args) {
       parentMatrixId: matrix.parentMatrixId ?? null
     },
     strategicContext: await store.getStrategicContext(matrix.id, { external: audience === 'external', lang }),
+    pendingDraft: null, // local mode has no validation step, so nothing waits
     quadrantLabels: {
       north: getQuadrantLabel('north'),
       east: getQuadrantLabel('east'),
@@ -936,6 +940,7 @@ function buildServer({ era = 'legacy' } = {}) {
           break;
         case 'get_matrix_data':
           // 5.0.0: list_objectives, get_matrix_summary and get_matrix_completeness are views.
+          if (viewAudienceError(args)) { result = viewAudienceError(args); break; }
           switch (args.view ?? 'full') {
             case 'full': result = await handleGetMatrixData(args); break;
             case 'summary': result = await handleGetMatrixSummary(args); break;
