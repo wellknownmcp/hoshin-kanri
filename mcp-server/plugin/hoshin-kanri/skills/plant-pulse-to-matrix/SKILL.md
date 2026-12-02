@@ -77,7 +77,7 @@ reading for that period already exists, say what changes before replacing it.
 ## 5. From recurring problems to ideas, never to initiatives
 
 Read the period in the Quality Register. The bad-actor ranking of breakdown-diagnosis is not stored: use
-it only when the person runs it or gives it. Propose an idea, with `add_idea`, when:
+it only when the person runs it or gives it. Propose an idea, with `upsert_idea`, when:
 - a nonconformance recurs and the previous fix did not hold ("recurrence", "previous_fix_held" false);
 - the same leading cause comes back across several 8Ds of the period;
 - an 8D labels an action "improvement, not corrective action";
@@ -85,7 +85,7 @@ it only when the person runs it or gives it. Propose an idea, with `add_idea`, w
 
 One idea per pattern, never one per nonconformance: two repeats of the same defect with the same leading
 cause make one idea. Before adding it, `search_ideas` for one already open on the same pattern, and add the
-new references to it with `update_idea` instead. Give the idea a one-line `title`, the evidence in `description` (counts, references, the period), the
+new references to it with `upsert_idea` and its `idea_id` instead. Give the idea a one-line `title`, the evidence in `description` (counts, references, the period), the
 `linked_element_id` of the objective or KPI it serves, the NCR or 8D references in `links`, and `source`
 "internal". The review decides what becomes an initiative (`run-review-cycle`). Correcting a defect stays in
 daily management; an idea is for what the plant must get better at.

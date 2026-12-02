@@ -27,7 +27,8 @@ import path from 'node:path';
 
 import { tools, getQuadrantLabel } from './lib/tool-definitions.js';
 import { promptsList, getPromptMessages } from './lib/prompt-definitions.js';
-import { elementBody, ideaUpdateBody, currentQuarter, comparePeriods, PERIOD_PATTERN, deletionConfirmed, readingOrigin, IMAGE_NOTE, sheetBody, kpiDefinitionBody, contextBody, purposeBody, cadenceBody, readingStatus } from './lib/remote-tools.js';
+import { architectureFocus, resolveToolCall, withDeprecation } from './lib/tool-aliases.js';
+import { elementBody, ideaUpdateBody, matrixUpdateBody, matrixUpdateMessage, currentQuarter, comparePeriods, PERIOD_PATTERN, deletionConfirmed, readingOrigin, IMAGE_NOTE, sheetBody, kpiDefinitionBody, contextBody, purposeBody, cadenceBody, readingStatus } from './lib/remote-tools.js';
 import { renderInitiativeSheetSvg, renderXMatrixSvg } from './lib/xmatrix-svg.js';
 import { externalMatrix } from './lib/external-view.js';
 import { toolResult, viewPayload } from './lib/matrix-view.js';
@@ -403,31 +404,25 @@ async function handleGetCascade(args) {
   }
 }
 
-async function handleSetMatrixParent(args) {
-  const { matrix_id, parent_matrix_id } = args;
-  if (!matrix_id) return { error: 'matrix_id is required' };
-  try {
-    const matrix = await store.setMatrixParent(matrix_id, parent_matrix_id || null);
-    return {
-      success: true,
-      message: matrix.parentMatrixId ? `Matrix "${matrix.name}" attached under its parent` : `Matrix "${matrix.name}" detached`,
-      matrix: { id: matrix.id, name: matrix.name, parentMatrixId: matrix.parentMatrixId },
-    };
-  } catch (error) {
-    return { error: error.message };
-  }
-}
-
 // the 2026-11 field feedback sprint, lot A: same answers as the hosted tools.
-async function handleArchiveMatrix(args) {
-  const { matrix_id, archived = true } = args;
+// update_matrix (5.0.0): rename, archive or bring back, attach or detach, as the hosted PUT.
+// The parent goes first: it is the change that can be refused (loop, fifth level).
+async function handleUpdateMatrix(args) {
+  const { matrix_id } = args;
   if (!matrix_id) return { error: 'matrix_id is required — find it with list_matrices (include_archived to see archived ones)' };
+  const update = matrixUpdateBody(args);
+  if (update.error) return update;
+  const { body } = update;
   try {
-    const m = await store.archiveMatrix(matrix_id, archived !== false);
+    let m;
+    if ('parentMatrixId' in body) m = await store.setMatrixParent(matrix_id, body.parentMatrixId);
+    if ('name' in body) m = await store.renameMatrix(matrix_id, body.name);
+    if ('isActive' in body) m = await store.archiveMatrix(matrix_id, !body.isActive);
+    const def = await store.getDefaultMatrix();
     return {
       success: true,
-      message: archived === false ? `Matrix "${m.name}" is active again` : `Matrix "${m.name}" archived: its data is kept, list_matrices with include_archived shows it`,
-      matrix: { id: m.id, name: m.name, isActive: m.isActive !== false },
+      message: matrixUpdateMessage(body, m),
+      matrix: { id: m.id, name: m.name, isActive: m.isActive !== false, isDefault: def?.id === m.id, parentMatrixId: m.parentMatrixId ?? null },
     };
   } catch (error) {
     return { error: error.message };
@@ -438,7 +433,7 @@ async function handleDeleteMatrix(args) {
   const { matrix_id, confirm_name } = args;
   if (!matrix_id) return { error: 'matrix_id is required — find it with list_matrices' };
   if (typeof confirm_name !== 'string' || !confirm_name.trim()) {
-    return { error: 'confirm_name is required: the exact name of the matrix. Deleting cannot be undone; archive_matrix keeps the data.' };
+    return { error: 'confirm_name is required: the exact name of the matrix. Deleting cannot be undone; update_matrix with archived: true keeps the data.' };
   }
   const matrix = await store.getMatrix(matrix_id);
   if (!matrix) return { error: `Matrix ${matrix_id} not found` };
@@ -701,7 +696,11 @@ async function handleGetMatrixCompleteness(args) {
   return await store.getCompleteness(matrix_id);
 }
 
-async function handleGetManagementArchitecture() {
+async function handleGetManagementArchitecture(args = {}) {
+  const focus = architectureFocus(args);
+  if (focus === 'theme') return handleDiagnoseThemeDeployment(args);
+  if (focus === 'topic') return handleSuggestMeetingForTopic(args);
+  if (focus !== 'overview') return { error: 'focus must be overview, theme or topic' };
   return await store.getArchitecture();
 }
 
@@ -919,26 +918,31 @@ function buildServer({ era = 'legacy' } = {}) {
 
   // Handle tool calls
   server.setRequestHandler('tools/call', async (request) => {
-    const { name, arguments: args } = request.params;
+    // An old name (5.0.0) becomes the new call before the switch, as on the hosted server.
+    const call = resolveToolCall(request.params.name, request.params.arguments || {});
+    const name = call.name;
+    const args = call.args;
 
     try {
       let result;
 
-      switch (name) {
-        case 'update_idea':
-          result = await handleUpdateIdea(args || {});
+      if (call.error) result = { error: call.error };
+      else switch (name) {
+        case 'upsert_idea':
+          result = args.idea_id ? await handleUpdateIdea(args) : await handleAddIdea(args);
           break;
         case 'list_matrices':
-          result = await handleListMatrices(args || {});
-          break;
-        case 'add_idea':
-          result = await handleAddIdea(args || {});
-          break;
-        case 'list_objectives':
-          result = await handleListObjectives(args || {});
+          result = await handleListMatrices(args);
           break;
         case 'get_matrix_data':
-          result = await handleGetMatrixData(args || {});
+          // 5.0.0: list_objectives, get_matrix_summary and get_matrix_completeness are views.
+          switch (args.view ?? 'full') {
+            case 'full': result = await handleGetMatrixData(args); break;
+            case 'summary': result = await handleGetMatrixSummary(args); break;
+            case 'elements': result = await handleListObjectives(args); break;
+            case 'completeness': result = await handleGetMatrixCompleteness(args); break;
+            default: result = { error: 'view must be full, summary, elements or completeness' };
+          }
           break;
         case 'share_matrix':
         case 'list_matrix_shares':
@@ -949,52 +953,40 @@ function buildServer({ era = 'legacy' } = {}) {
             error: 'Public links (share_matrix, list_matrix_shares, revoke_matrix_share) are not available in local JSON mode: your data never leaves this machine (sovereignty by design). To share the matrix, generate a snapshot artifact with the matrix_artifact prompt and send it — a deliberate, one-shot publication you fully control.'
           };
           break;
-        case 'get_matrix_summary':
-          result = await handleGetMatrixSummary(args || {});
-          break;
         case 'create_matrix':
-          result = await handleCreateMatrix(args || {});
+          result = await handleCreateMatrix(args);
           break;
         case 'upsert_element':
-          result = await handleUpsertElement(args || {});
+          result = await handleUpsertElement(args);
           break;
         case 'get_cascade':
-          result = await handleGetCascade(args || {});
+          result = await handleGetCascade(args);
           break;
         case 'get_kpi_board':
-          result = await handleGetKpiBoard(args || {});
+          result = await handleGetKpiBoard(args);
           break;
-        case 'set_matrix_parent':
-          result = await handleSetMatrixParent(args || {});
+        case 'update_matrix':
+          result = await handleUpdateMatrix(args);
           break;
         case 'set_correlation':
-          result = await handleSetCorrelation(args || {});
+          result = await handleSetCorrelation(args);
           break;
         case 'update_element_status':
-          result = await handleUpdateElementStatus(args || {});
+          result = await handleUpdateElementStatus(args);
           break;
         case 'search_ideas':
-          result = await handleSearchIdeas(args || {});
-          break;
-        case 'get_matrix_completeness':
-          result = await handleGetMatrixCompleteness(args || {});
+          result = await handleSearchIdeas(args);
           break;
         case 'get_management_architecture':
-          result = await handleGetManagementArchitecture();
-          break;
-        case 'diagnose_theme_deployment':
-          result = await handleDiagnoseThemeDeployment(args || {});
-          break;
-        case 'suggest_meeting_for_topic':
-          result = await handleSuggestMeetingForTopic(args || {});
+          result = await handleGetManagementArchitecture(args);
           break;
         case 'get_agenda': {
-          const { since, horizon_days, matrix_id } = args || {};
+          const { since, horizon_days, matrix_id } = args;
           result = computeAgenda(await store.getAgendaInput(matrix_id), { now: new Date(), since, horizonDays: horizon_days, matrixId: matrix_id });
           break;
         }
         case 'schedule_review':
-          result = await store.scheduleReview({ cadenceId: args?.cadence_id, date: args?.date, matrixId: args?.matrix_id });
+          result = await store.scheduleReview({ cadenceId: args.cadence_id, date: args.date, matrixId: args.matrix_id });
           break;
         case 'whoami':
           result = {
@@ -1006,44 +998,40 @@ function buildServer({ era = 'legacy' } = {}) {
           };
           break;
         case 'get_help':
-          result = getHelp(args || {});
-          break;
-        case 'archive_matrix':
-          result = await handleArchiveMatrix(args || {});
+          result = getHelp(args);
           break;
         case 'delete_matrix':
-          result = await handleDeleteMatrix(args || {});
+          result = await handleDeleteMatrix(args);
           break;
         case 'delete_element':
-          result = await handleDeleteElement(args || {});
+          result = await handleDeleteElement(args);
           break;
         case 'export_matrix_image':
-          result = await handleExportMatrixImage(args || {});
+          result = await handleExportMatrixImage(args);
           break;
         case 'get_review':
-          result = args?.review_id ? await store.getReview(args.review_id) : { error: 'review_id is required' };
+          result = args.review_id ? await store.getReview(args.review_id) : { error: 'review_id is required' };
           break;
         case 'set_strategic_context':
-          result = await handleSetStrategicContext(args || {});
+          result = await handleSetStrategicContext(args);
           break;
         case 'upsert_initiative_sheet':
-          result = args?.element_id ? await store.setElementSheet(args.element_id, 'sheet', sheetBody(args)) : { error: 'element_id is required' };
+          result = args.element_id ? await store.setElementSheet(args.element_id, 'sheet', sheetBody(args)) : { error: 'element_id is required' };
           break;
         case 'set_kpi_definition':
-          result = args?.element_id ? await store.setElementSheet(args.element_id, 'kpiDefinition', kpiDefinitionBody(args)) : { error: 'element_id is required' };
+          result = args.element_id ? await store.setElementSheet(args.element_id, 'kpiDefinition', kpiDefinitionBody(args)) : { error: 'element_id is required' };
           break;
         case 'upsert_cadence':
-          result = await store.upsertCadence(args?.cadence_id, cadenceBody(args || {}));
+          result = await store.upsertCadence(args.cadence_id, cadenceBody(args));
           break;
         case 'show_matrix':
-          result = await handleShowMatrix(args || {});
+          result = await handleShowMatrix(args);
           break;
         case 'get_excellence_roadmap':
         case 'assess_roadmap_item':
         case 'get_roadmap_translation':
         case 'translate_roadmap':
         case 'show_roadmap':
-        case 'show_site_comparison':
           // Local mode keeps the X-Matrix in files; the excellence roadmap lives in the hosted app.
           result = { error: 'The excellence roadmap is not available in local mode: it lives in the hosted app (https://hoshin.app/roadmap).' };
           break;
@@ -1053,17 +1041,17 @@ function buildServer({ era = 'legacy' } = {}) {
           break;
         case 'report_missing_capability':
           // Sovereign mode: nothing leaves the machine, not even this.
-          result = localCapabilityReport(args || {});
+          result = localCapabilityReport(args);
           break;
         case 'record_review':
-          result = await store.recordReview(args?.review_id, { notes: args?.notes, decisions: args?.decisions, discussedElementIds: args?.discussed_element_ids, actualDate: args?.held_on });
+          result = await store.recordReview(args.review_id, { notes: args.notes, decisions: args.decisions, discussedElementIds: args.discussed_element_ids, actualDate: args.held_on });
           break;
         default:
           result = { error: `Unknown tool: ${name}` };
       }
 
       // A tool that answers { error } failed: isError says so. show_matrix carries structuredContent.
-      return toolResult(result);
+      return toolResult(withDeprecation(result, call.deprecated));
     } catch (error) {
       return {
         content: [{ type: 'text', text: JSON.stringify({ error: error.message }, null, 2) }],

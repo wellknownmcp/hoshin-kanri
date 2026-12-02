@@ -17,7 +17,9 @@ import { tools, getQuadrantLabel } from './lib/tool-definitions.js';
 import { VERSION } from './lib/version.js';
 import { assertSafeEndpoint } from './lib/safe-endpoint.js';
 import { registerAgendaResource } from './lib/agenda-resource.js';
-import { apiErrorMessage, listMatrices, pickMatrix, findElement, elementBody, ideaUpdateBody, updateElementStatus, managementArchitecture, diagnoseThemeDeployment, suggestMeetingForTopic, getAgenda, scheduleReview, recordReview, getExcellenceRoadmap, assessRoadmapItem, getRoadmapTranslation, translateRoadmap, showRoadmap, compareSites, whoami, reportMissingCapability, archiveMatrix, deleteMatrix, deleteElement, exportMatrixImage, getReview, upsertInitiativeSheet, setKpiDefinition, setStrategicContext, langQuery, upsertCadence, listMembers, showMatrix } from './lib/remote-tools.js';
+import { architectureFocus, resolveToolCall, withDeprecation } from './lib/tool-aliases.js';
+import { toolCallLine } from './lib/tool-usage-log.js';
+import { apiErrorMessage, listMatrices, pickMatrix, findElement, elementBody, ideaUpdateBody, updateElementStatus, managementArchitecture, diagnoseThemeDeployment, suggestMeetingForTopic, getAgenda, scheduleReview, recordReview, getExcellenceRoadmap, assessRoadmapItem, getRoadmapTranslation, translateRoadmap, showRoadmap, compareSites, whoami, reportMissingCapability, updateMatrix, deleteMatrix, deleteElement, exportMatrixImage, getReview, upsertInitiativeSheet, setKpiDefinition, setStrategicContext, langQuery, upsertCadence, listMembers, showMatrix } from './lib/remote-tools.js';
 import { toolResult } from './lib/matrix-view.js';
 import { getHelp, SERVER_INSTRUCTIONS } from './lib/help.js';
 import { allowedOrigins, originAllowed } from './lib/origin.js';
@@ -630,26 +632,6 @@ async function handleGetKpiBoard(args, authContext) {
   return { ...board, organization: authContext.organizationName };
 }
 
-async function handleSetMatrixParent(args, authContext) {
-  const { matrix_id, parent_matrix_id } = args;
-  if (!matrix_id) return { error: 'matrix_id is required' };
-  const headers = {
-    'Authorization': `Bearer ${authContext.token}`,
-    'X-Organization-Id': authContext.organizationId
-  };
-  const updated = await callAPI(`/api/matrices/${matrix_id}`, {
-    method: 'PUT',
-    headers,
-    body: JSON.stringify({ parentMatrixId: parent_matrix_id || null })
-  });
-  return {
-    success: true,
-    message: updated.parentMatrixId ? `Matrix "${updated.name}" attached under its parent` : `Matrix "${updated.name}" detached`,
-    matrix: { id: updated.id, name: updated.name, parentMatrixId: updated.parentMatrixId ?? null },
-    organization: authContext.organizationName
-  };
-}
-
 async function handleSetCorrelation(args, authContext) {
   const { matrix_id, from_element_id, to_element_id, strength } = args;
 
@@ -773,6 +755,10 @@ async function handleGetMatrixCompleteness(args, authContext) {
 
 // Cadences and themes: one implementation in lib/remote-tools.js, shared with the stdio transport.
 async function handleGetManagementArchitecture(args, authContext) {
+  const focus = architectureFocus(args);
+  if (focus === 'theme') return handleDiagnoseThemeDeployment(args, authContext);
+  if (focus === 'topic') return handleSuggestMeetingForTopic(args, authContext);
+  if (focus !== 'overview') return { error: 'focus must be overview, theme or topic' };
   return { ...(await managementArchitecture(apiFor(authContext))), organization: authContext.organizationName };
 }
 
@@ -832,143 +818,134 @@ function createServer(authContext, era = 'legacy') {
 
   // Handle tool calls
   server.setRequestHandler('tools/call', async (request) => {
-    const { name, arguments: args } = request.params;
+    const asked = request.params.name;
+    const call = resolveToolCall(request.params.name, request.params.arguments || {});
+    const name = call.name;
+    const args = call.args;
+    let failed = true;
 
     try {
       let result;
 
-      switch (name) {
-        case 'add_idea':
-          result = await handleAddIdea(args || {}, authContext);
-          break;
-        case 'update_idea':
-          result = await handleUpdateIdea(args || {}, authContext);
+      if (call.error) result = { error: call.error };
+      else switch (name) {
+        case 'upsert_idea':
+          result = args.idea_id ? await handleUpdateIdea(args, authContext) : await handleAddIdea(args, authContext);
           break;
         case 'list_matrices':
-          result = await handleListMatrices(args || {}, authContext);
-          break;
-        case 'list_objectives':
-          result = await handleListObjectives(args || {}, authContext);
-          break;
-        case 'get_matrix_summary':
-          result = await handleGetMatrixSummary(args || {}, authContext);
+          result = await handleListMatrices(args, authContext);
           break;
         case 'get_matrix_data':
-          result = await handleGetMatrixData(args || {}, authContext);
+          // 5.0.0: list_objectives, get_matrix_summary and get_matrix_completeness are views.
+          switch (args.view ?? 'full') {
+            case 'full': result = await handleGetMatrixData(args, authContext); break;
+            case 'summary': result = await handleGetMatrixSummary(args, authContext); break;
+            case 'elements': result = await handleListObjectives(args, authContext); break;
+            case 'completeness': result = await handleGetMatrixCompleteness(args, authContext); break;
+            default: result = { error: 'view must be full, summary, elements or completeness' };
+          }
           break;
         case 'share_matrix':
-          result = await handleShareMatrix(args || {}, authContext);
+          result = await handleShareMatrix(args, authContext);
           break;
         case 'list_matrix_shares':
-          result = await handleListMatrixShares(args || {}, authContext);
+          result = await handleListMatrixShares(args, authContext);
           break;
         case 'revoke_matrix_share':
-          result = await handleRevokeMatrixShare(args || {}, authContext);
+          result = await handleRevokeMatrixShare(args, authContext);
           break;
         case 'create_matrix':
-          result = await handleCreateMatrix(args || {}, authContext);
+          result = await handleCreateMatrix(args, authContext);
           break;
         case 'upsert_element':
-          result = await handleUpsertElement(args || {}, authContext);
+          result = await handleUpsertElement(args, authContext);
           break;
         case 'get_cascade':
-          result = await handleGetCascade(args || {}, authContext);
+          result = await handleGetCascade(args, authContext);
           break;
         case 'get_kpi_board':
-          result = await handleGetKpiBoard(args || {}, authContext);
+          result = await handleGetKpiBoard(args, authContext);
           break;
-        case 'set_matrix_parent':
-          result = await handleSetMatrixParent(args || {}, authContext);
+        case 'update_matrix':
+          result = await withOrg(updateMatrix(apiFor(authContext), args), authContext);
           break;
         case 'set_correlation':
-          result = await handleSetCorrelation(args || {}, authContext);
+          result = await handleSetCorrelation(args, authContext);
           break;
         case 'update_element_status':
-          result = await handleUpdateElementStatus(args || {}, authContext);
+          result = await handleUpdateElementStatus(args, authContext);
           break;
         case 'search_ideas':
-          result = await handleSearchIdeas(args || {}, authContext);
-          break;
-        case 'get_matrix_completeness':
-          result = await handleGetMatrixCompleteness(args || {}, authContext);
+          result = await handleSearchIdeas(args, authContext);
           break;
         case 'get_management_architecture':
-          result = await handleGetManagementArchitecture(args || {}, authContext);
-          break;
-        case 'diagnose_theme_deployment':
-          result = await handleDiagnoseThemeDeployment(args || {}, authContext);
-          break;
-        case 'suggest_meeting_for_topic':
-          result = await handleSuggestMeetingForTopic(args || {}, authContext);
+          result = await handleGetManagementArchitecture(args, authContext);
           break;
         case 'get_agenda':
-          result = await handleGetAgenda(args || {}, authContext);
+          result = await handleGetAgenda(args, authContext);
           break;
         case 'schedule_review':
-          result = await handleScheduleReview(args || {}, authContext);
+          result = await handleScheduleReview(args, authContext);
           break;
         case 'record_review':
-          result = await handleRecordReview(args || {}, authContext);
+          result = await handleRecordReview(args, authContext);
           break;
         case 'whoami':
           result = await handleWhoami(authContext);
           break;
         case 'get_help':
-          result = getHelp(args || {});
+          result = getHelp(args);
           break;
         case 'report_missing_capability':
-          result = await handleReportMissingCapability(args || {}, authContext);
-          break;
-        case 'archive_matrix':
-          result = await withOrg(archiveMatrix(apiFor(authContext), args || {}), authContext);
+          result = await handleReportMissingCapability(args, authContext);
           break;
         case 'delete_matrix':
-          result = await withOrg(deleteMatrix(apiFor(authContext), args || {}), authContext);
+          result = await withOrg(deleteMatrix(apiFor(authContext), args), authContext);
           break;
         case 'delete_element':
-          result = await withOrg(deleteElement(apiFor(authContext), args || {}), authContext);
+          result = await withOrg(deleteElement(apiFor(authContext), args), authContext);
           break;
         case 'export_matrix_image':
-          result = await withOrg(exportMatrixImage(apiFor(authContext), args || {}), authContext);
+          result = await withOrg(exportMatrixImage(apiFor(authContext), args), authContext);
           break;
         case 'get_review':
-          result = await withOrg(getReview(apiFor(authContext), args || {}), authContext);
+          result = await withOrg(getReview(apiFor(authContext), args), authContext);
           break;
         case 'upsert_initiative_sheet':
-          result = await withOrg(upsertInitiativeSheet(apiFor(authContext), args || {}), authContext);
+          result = await withOrg(upsertInitiativeSheet(apiFor(authContext), args), authContext);
           break;
         case 'set_kpi_definition':
-          result = await withOrg(setKpiDefinition(apiFor(authContext), args || {}), authContext);
+          result = await withOrg(setKpiDefinition(apiFor(authContext), args), authContext);
           break;
         case 'set_strategic_context':
-          result = await withOrg(setStrategicContext(apiFor(authContext), args || {}), authContext);
+          result = await withOrg(setStrategicContext(apiFor(authContext), args), authContext);
           break;
         case 'upsert_cadence':
-          result = await withOrg(upsertCadence(apiFor(authContext), args || {}), authContext);
+          result = await withOrg(upsertCadence(apiFor(authContext), args), authContext);
           break;
         case 'get_excellence_roadmap':
-          result = await withOrg(getExcellenceRoadmap(apiFor(authContext), args || {}), authContext);
+          result = await withOrg(getExcellenceRoadmap(apiFor(authContext), args), authContext);
           break;
         case 'assess_roadmap_item':
-          result = await withOrg(assessRoadmapItem(apiFor(authContext), args || {}), authContext);
+          result = await withOrg(assessRoadmapItem(apiFor(authContext), args), authContext);
           break;
         case 'get_roadmap_translation':
-          result = await withOrg(getRoadmapTranslation(apiFor(authContext), args || {}), authContext);
+          result = await withOrg(getRoadmapTranslation(apiFor(authContext), args), authContext);
           break;
         case 'translate_roadmap':
-          result = await withOrg(translateRoadmap(apiFor(authContext), args || {}), authContext);
+          result = await withOrg(translateRoadmap(apiFor(authContext), args), authContext);
           break;
         case 'show_roadmap':
-          result = await showRoadmap(apiFor(authContext), args || {});
-          break;
-        case 'show_site_comparison':
-          result = await compareSites(apiFor(authContext), args || {});
+          // 5.0.0: show_site_comparison is the comparison view of show_roadmap.
+          if (args.view === 'comparison') result = await compareSites(apiFor(authContext), args);
+          else if (args.view == null || args.view === 'site') result = await showRoadmap(apiFor(authContext), args);
+          else result = { error: 'view must be site or comparison' };
           break;
         case 'list_members':
-          result = await withOrg(listMembers(apiFor(authContext), args || {}), authContext);
+          result = await withOrg(listMembers(apiFor(authContext), args), authContext);
           break;
         case 'show_matrix':
-          result = await showMatrix(apiFor(authContext), args || {});
+          result = await showMatrix(apiFor(authContext), args);
           break;
         default:
           result = { error: `Unknown tool: ${name}` };
@@ -976,7 +953,8 @@ function createServer(authContext, era = 'legacy') {
 
       // A tool that answers { error } failed: isError says so, so the client and the model
       // do not take it as a result. show_matrix also carries structuredContent for its view.
-      return toolResult(result);
+      failed = Boolean(result && result.error);
+      return toolResult(withDeprecation(result, call.deprecated));
     } catch (error) {
       return {
         content: [
@@ -987,6 +965,15 @@ function createServer(authContext, era = 'legacy') {
         ],
         isError: true
       };
+    } finally {
+      console.log(toolCallLine({
+        tool: call.error ? asked : name,
+        alias: call.deprecated || call.alias ? asked : null,
+        organizationId: authContext.organizationId ?? null,
+        transport: 'http',
+        era,
+        failed,
+      }));
     }
   });
 

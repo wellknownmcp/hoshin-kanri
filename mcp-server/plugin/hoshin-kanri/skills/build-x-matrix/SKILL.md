@@ -81,7 +81,7 @@ A target handed down without an answer from the people who carry it is rarely re
 
 ## Check and show
 
-- `get_matrix_completeness` scores the matrix and names what is missing; act on its suggestions with the
+- `get_matrix_data` with `view: "completeness"` scores the matrix and names what is missing; act on its suggestions with the
   person, do not chase the score alone.
 - [references/example.md](references/example.md) shows a finished matrix and what its score points at.
 - `show_matrix` displays the matrix and its initiative cards in the conversation.
@@ -92,7 +92,7 @@ A target handed down without an answer from the people who carry it is rarely re
 - Never invent a figure. A value without a source stays empty.
 - Mistakes: `delete_element` for a duplicate or an error; `update_element_status` with `cancelled` for
   something the organization dropped (its history stays). `delete_matrix` needs the exact name and
-  cannot be undone; prefer `archive_matrix`.
+  cannot be undone; prefer `update_matrix` with `archived: true`.
 - If something you need does not exist, say so with `report_missing_capability` (no strategy content in it).
 
 ## Connection

@@ -1,5 +1,54 @@
 # Changelog
 
+## 5.0.0 — 2026-12-02
+
+Fewer tools, shorter descriptions: 44 tools become 36, and the tool list an agent loads drops from
+59 KB to 36 KB. Nothing a tool did is lost: the detail the descriptions carried is in `get_help`
+topic `tools`, and every retired name still answers until 5.1.0.
+
+### Changed
+
+- `get_matrix_data` takes `view`: `full` (default, as before), `summary`, `elements` (the element
+  rows, filtered by `quadrant` and `status`; without `matrix_id`, those of every matrix) and
+  `completeness` (the score and its suggestions).
+- `upsert_idea` adds an idea, or triages one when `idea_id` is given.
+- `update_matrix` renames a matrix, archives it or brings it back, attaches it under the matrix of
+  the level above or detaches it; only what is given changes, and `null` counts as not given (only an
+  empty `parent_matrix_id` detaches). Renaming is new: no tool did it.
+- `show_roadmap` takes `view`: `site` (default) or `comparison` (the sites side by side).
+- `get_management_architecture` takes `focus`: `overview` (default), `theme` (is a theme deployed
+  from vision to operational meetings) or `topic` (which meeting fits a topic). Without `focus`, a
+  `theme_id`/`theme_name` means `theme` and a `topic` means `topic`.
+- Tool descriptions are short; `get_help` topic `tools` holds the reading guides (indicator board,
+  agenda, external audience, sharing, roadmap translation rights).
+- The hosted server writes one journal line per tool call: tool, alias used, organization id,
+  transport, protocol era, failed or not. Never the arguments nor the result. The local mode writes
+  nothing (its stdout is the protocol channel).
+
+### Deprecated (answered until 5.1.0)
+
+A retired name is absent from `tools/list` but still callable, in hosted and local mode. It runs the
+new tool with the arguments below, and the answer carries `deprecated`: the new tool and the exact
+arguments to call it with.
+
+| Retired name | Call instead |
+|---|---|
+| `list_objectives` | `get_matrix_data` with `view: "elements"` (same `matrix_id`, `quadrant`, `status`) |
+| `get_matrix_summary` | `get_matrix_data` with `view: "summary"` (same `include_correlations`) |
+| `get_matrix_completeness` | `get_matrix_data` with `view: "completeness"` |
+| `add_idea` | `upsert_idea` without `idea_id` |
+| `update_idea` | `upsert_idea` with `idea_id` (refused without it, rather than creating an idea) |
+| `archive_matrix` | `update_matrix` with `archived` (default `true`, as before) |
+| `set_matrix_parent` | `update_matrix` with `parent_matrix_id` (empty string detaches) |
+| `show_site_comparison` | `show_roadmap` with `view: "comparison"` |
+| `diagnose_theme_deployment` | `get_management_architecture` with `focus: "theme"` |
+| `suggest_meeting_for_topic` | `get_management_architecture` with `focus: "topic"` |
+
+### Plugin 1.6.0
+
+The skills name the new tools (`build-x-matrix`, `plant-pulse-to-matrix`, `strategy-cockpit`,
+`weekly-sync`).
+
 ## 4.10.1 — 2026-12-02
 
 ### Fixed

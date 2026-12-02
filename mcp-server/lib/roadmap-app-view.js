@@ -1,8 +1,8 @@
 // The excellence roadmap shown in the conversation, as an MCP App (extension
 // io.modelcontextprotocol/ui, SEP-1865, specification 2026-01-26), next to the
-// X-Matrix view of lib/matrix-view.js: docs/sprint-roadmap-excellence.md. Two
-// tools share one page: show_roadmap (one site against the grid) and
-// show_site_comparison (the sites side by side). "Hoshin garantit, l'agent présente":
+// X-Matrix view of lib/matrix-view.js: docs/sprint-roadmap-excellence.md. One
+// tool, two views on one page: show_roadmap view "site" (one site against the grid)
+// and view "comparison" (the sites side by side, show_site_comparison until 5.0.0). "Hoshin garantit, l'agent présente":
 // the page is drawn from the data an agent reads with get_excellence_roadmap,
 // and every figure on it is computed here, in roadmapViewPayload, so the text
 // the model gets and the drawing the person sees cannot disagree.

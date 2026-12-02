@@ -9,7 +9,7 @@ Routing rule: objectives, initiatives, KPIs, reviews and decisions live in Hoshi
 and boards live in the execution tool. Never copy tasks into Hoshin, never put strategy in the execution
 tool.
 
-1. `list_objectives` with `quadrant: "south"` (and `matrix_id` when there are several matrices) for the
+1. `get_matrix_data` with `view: "elements"` and `quadrant: "south"` (and `matrix_id` when there are several matrices) for the
    initiatives. Each may carry an `externalRef`, the project in the execution tool.
 2. For each initiative with an `externalRef`, read the project in the execution tool through its own
    connector: progress, recently done, blocked, overdue.

@@ -637,6 +637,18 @@ export function createJsonStore(config) {
     await writeJSON(configPath, cfg);
   }
 
+  /** Rename a matrix, as PUT name does on the hosted API (update_matrix, 5.0.0). */
+  async function renameMatrix(matrixId, name) {
+    return withLock(`matrix:${matrixId}`, async () => {
+      const m = await getMatrix(matrixId);
+      if (!m) throw new Error(`Matrix ${matrixId} not found`);
+      m.name = name;
+      m.updatedAt = new Date().toISOString();
+      await saveMatrix(m);
+      return m;
+    });
+  }
+
   /** Archive (or bring back) a matrix, as PUT isActive does on the hosted API. */
   async function archiveMatrix(matrixId, archived) {
     const matrix = await withLock(`matrix:${matrixId}`, async () => {
@@ -1195,6 +1207,7 @@ export function createJsonStore(config) {
     getStrategicContext,
     setMatrixParent,
     archiveMatrix,
+    renameMatrix,
     deleteMatrix,
     deleteElement,
     getCascade,

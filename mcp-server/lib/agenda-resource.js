@@ -69,7 +69,7 @@ export function registerAgendaResource(server, readAgenda, { pollMs = POLL_MS, w
     }
   }
 
-  // The MCP App views (show_matrix: lib/matrix-view.js; show_roadmap and show_site_comparison:
+  // The MCP App views (show_matrix: lib/matrix-view.js; show_roadmap, views site and comparison:
   // lib/roadmap-app-view.js) are the other resources of this server.
   server.setRequestHandler('resources/list', async () => ({ resources: [RESOURCE, VIEW_RESOURCE, ROADMAP_VIEW_RESOURCE] }));
 

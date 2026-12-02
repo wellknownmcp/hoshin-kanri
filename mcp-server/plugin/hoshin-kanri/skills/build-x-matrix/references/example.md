@@ -82,7 +82,7 @@ The fourth corner, KPI → long-term objective, holds no link in the demo.
 ## What the matrix says about itself
 
 Reading the chains from a long-term objective down to a KPI shows what holds and what does not.
-`get_matrix_completeness` returns several suggestions for this matrix (among them the empty fourth corner and the
+`get_matrix_data` with `view: "completeness"` returns several suggestions for this matrix (among them the empty fourth corner and the
 balance of the indicators). Two of them point at a hole in the plan itself:
 
 - **S6, the employer brand, is linked to nothing.** The score names it as an orphan. It consumes effort

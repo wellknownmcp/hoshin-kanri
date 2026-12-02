@@ -85,8 +85,8 @@ const promptMessages = {
           type: 'text',
           text: `Please help me conduct a strategic review of my Hoshin Kanri X-Matrix.
 
-Start by using get_matrix_summary to understand the current state.
-Then use list_objectives to review each quadrant:
+Start with get_matrix_data view "summary" to understand the current state.
+Then use get_matrix_data view "elements" to review each quadrant:
 - North: Are our long-term objectives still relevant?
 - East: Are annual objectives aligned and on track?
 - South: Are actions and projects progressing?
@@ -136,12 +136,12 @@ Also present a summary table of each quadrant suitable for copy-paste into Excel
 
 Use search_ideas with status=inbox to see pending ideas.
 For each idea, help me decide:
-1. Is this aligned with our strategic objectives? (use list_objectives to check)
+1. Is this aligned with our strategic objectives? (use get_matrix_data view "elements" to check)
 2. What priority should it have?
 3. Should it be accepted, rejected, or needs more review?
 
 Group related ideas and suggest which quadrant they might belong to if accepted.
-Once I confirm a decision, apply it with update_idea (status, priority, and linked_element_id when the idea serves an existing element).
+Once I confirm a decision, apply it with upsert_idea and its idea_id (status, priority, and linked_element_id when the idea serves an existing element).
 
 **Output format:**
 Present the triage results as a markdown table ready for Excel export:
@@ -185,7 +185,7 @@ mindmap
 2. Verify if those activities produce the desired results (result/lagging)
 
 **Your task:**
-1. Use get_matrix_completeness to get the current indicator balance score
+1. Use get_matrix_data view "completeness" to get the current indicator balance score
 2. Identify which objectives/initiatives are missing indicators. An objective is judged through the KPIs of its initiatives: East and West do not link directly, so the fix is always an initiative-to-KPI link (South-West)
 3. For each unbalanced element, suggest:
    - If missing RESULT indicator: what outcome should we measure?
@@ -242,13 +242,13 @@ Follow these steps:
    - Is there a clear cascade from strategic reviews down to daily stand-ups?
 
 2. **X-Matrix Completeness**
-   Call get_matrix_completeness to get the current structural score.
+   Call get_matrix_data view "completeness" to get the current structural score.
    - What is the overall completeness score?
    - Are there orphan elements or broken chains?
    - Is the indicator balance healthy?
 
 3. **Theme Deployment Analysis**
-   For each strategic theme, call diagnose_theme_deployment to check if it is properly cascaded.
+   For each strategic theme, call get_management_architecture with focus "theme" to check if it is properly cascaded.
    - Which themes are well-deployed vs. poorly-deployed?
    - At which hierarchy levels are there coverage gaps?
 
@@ -306,7 +306,7 @@ Follow these steps:
    - Are there redundant cadences?
 
 2. **Matrix Elements Analysis**
-   Call get_matrix_summary and list_objectives to understand the X-Matrix content.
+   Call get_matrix_data (view "summary", then view "elements") to understand the X-Matrix content.
    - What quadrants have the most elements?
    - Which elements need regular review?
 
@@ -361,7 +361,7 @@ Present a clear action plan for setting up the complete management system.`
           text: `Generate visual representations of my Hoshin Kanri X-Matrix.
 
 **Step 1: Gather data**
-Call get_matrix_summary (with include_correlations=true), list_objectives, and get_matrix_completeness.
+Call get_matrix_data (view "full"): every element, every correlation and the completeness score.
 
 **Step 2: Generate Mermaid diagram**
 Create a comprehensive X-Matrix flowchart showing all 4 quadrants, elements, and correlations:
@@ -456,8 +456,7 @@ Provide a markdown summary table of all elements with their status, quadrant, an
 
 **Step 1: Gather all data**
 Call these tools to collect the full dataset:
-- get_matrix_data (every element with status, target, current value and indicator type, and every correlation — do not rebuild correlations from get_matrix_summary, which keeps only five)
-- get_matrix_completeness
+- get_matrix_data (every element with status, target, current value and indicator type, every correlation and the completeness score — do not rebuild correlations from view "summary", which keeps only five)
 - search_ideas (all statuses)
 - get_management_architecture
 
@@ -512,7 +511,7 @@ The user can then select each table and paste directly into Excel sheets.`
           text: `Build an interactive X-Matrix artifact I can project in a leadership meeting and share with my team.
 
 **Step 1 — Get the full dataset.**
-Call get_matrix_data (pass matrix_id if I gave one). It returns every element of the four quadrants, all correlations with strength, and the completeness score. Do NOT use get_matrix_summary — it truncates.
+Call get_matrix_data (pass matrix_id if I gave one). It returns every element of the four quadrants, all correlations with strength, and the completeness score. Do NOT use view "summary": it truncates.
 
 **Step 2 — Build a single-page interactive artifact.**
 One self-contained page (React or HTML), no external assets (the artifact sandbox blocks external requests). Layout — the classic X-Matrix reading order around the center:
@@ -537,7 +536,7 @@ Design for projection: large readable type, high contrast, works on a 1280px pro
 - Sharing rule (sovereignty): on Team/Enterprise plans artifacts can only be shared inside the organization, to authenticated members — fine for a leadership committee. Do not publish a public copy of the matrix; the strategy is confidential by default.
 
 **Step 4 — Meeting mode hint.**
-Remind me that during the meeting I can dictate changes ("initiative X is done", "KPI Y is now at 1.2", "log the decision to freeze project Y") — you apply them with update_element_status (status, current_value, notes) and add_idea, then refresh or regenerate the artifact so the room sees the update.`
+Remind me that during the meeting I can dictate changes ("initiative X is done", "KPI Y is now at 1.2", "log the decision to freeze project Y") — you apply them with update_element_status (status, current_value, notes) and upsert_idea, then refresh or regenerate the artifact so the room sees the update.`
         }
       }
     ]
@@ -558,7 +557,7 @@ Remind me that during the meeting I can dictate changes ("initiative X is done",
 - Never duplicate work items into Hoshin; never put strategy into the execution tool.
 
 **Step 1 — Map initiatives to execution.**
-Use list_objectives (quadrant: south, with matrix_id when the organization has several matrices) to get the initiatives. Each may carry an \\\`externalRef\\\` (URL or ID of the linked project in the execution tool). For each initiative with an externalRef, fetch the current state of that project from the execution tool's MCP (progress, recently completed work, blocked items, overdue items).
+Use get_matrix_data view "elements" (quadrant: south, with matrix_id when the organization has several matrices) to get the initiatives. Each may carry an \\\`externalRef\\\` (URL or ID of the linked project in the execution tool). For each initiative with an externalRef, fetch the current state of that project from the execution tool's MCP (progress, recently completed work, blocked items, overdue items).
 
 **Step 2 — Update Hoshin statuses.**
 For each initiative where execution data shows a meaningful change, call update_element_status:

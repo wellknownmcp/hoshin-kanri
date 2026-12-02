@@ -12,7 +12,7 @@ application asserts that both produce the same score, the same level and the
 same suggestion codes for the same matrix. A matrix scores identically in
 sovereign mode and in the cloud, or CI fails.
 
-Exposed as the MCP tool `get_matrix_completeness` and as
+Exposed by the MCP tool `get_matrix_data` (`view: "completeness"`; `get_matrix_completeness` until 5.1.0) and as
 `GET /api/matrices/:id/completeness`.
 
 This document is the contract. Where it disagrees with the code, the code wins

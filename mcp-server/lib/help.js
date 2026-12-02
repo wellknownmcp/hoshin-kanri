@@ -8,7 +8,7 @@ import { getPromptMessages } from './prompt-definitions.js';
 
 const TOPICS = {
   overview: `Hoshin Kanri keeps an organization's strategy as an X-Matrix and runs its review cycle.
-The matrix has four quadrants, named as upsert_element and list_objectives name them: north = long-term objectives
+The matrix has four quadrants, named as upsert_element and get_matrix_data name them: north = long-term objectives
 (3-5 years), east = annual objectives, south = initiatives, west = KPIs.
 Above the lines there is a written frame, strategicContext in get_matrix_data: the purpose of the organization
 (why it exists) and, per matrix, its vision, context and tradeoffs. Read it before the lines: it says why. How a picture of the matrix is turned
@@ -20,7 +20,7 @@ Start a session with whoami (who you act as, what you may do), then list_matrice
 1. get_agenda: today's date, reviews ahead, what is due (review to prepare, review held but not recorded,
    cadence with no review scheduled, KPI missing the reading of the last closed period, initiative without an update, overdue action).
 2. Before a review: update KPIs and initiatives (update_element_status with period, current_value or progress),
-   then prepare the agenda (get_matrix_summary, diagnose_theme_deployment).
+   then prepare the agenda (get_matrix_data view "summary", get_management_architecture focus "theme").
 3. After a review: record_review with the notes, the decisions as the participants stated them, the elements discussed, and held_on.
    It keeps a snapshot of the matrix as it stands then: record before correcting figures. get_review reads it back.
    Before closing, offer the people four questions on the period (an after-action review, US Army TC 25-20, 1993):
@@ -30,7 +30,7 @@ Start a session with whoami (who you act as, what you may do), then list_matrice
 4. No review scheduled: schedule_review with the date get_agenda expects (a second call the same day is refused, MEETING_ALREADY_SCHEDULED).
 Heartbeat agents: pass since (the time of your previous call) to get_agenda, so you never act twice on the same item.
 Building a matrix: first the frame (ask the person why the organization exists and where it wants to be, then
-set_strategic_context), then create_matrix if there is none, then upsert_element per quadrant, then set_correlation between adjacent quadrants; get_matrix_completeness scores it.
+set_strategic_context), then create_matrix if there is none, then upsert_element per quadrant, then set_correlation between adjacent quadrants; get_matrix_data view "completeness" scores it.
 get_help topic "modeling" says how to fill it well. Owners: list_members gives the ids for owner_id; inviting a person is done in the app by an admin.
 Initiatives: upsert_initiative_sheet (why, expected result, milestones, next action, health with its sentence, blockers).
 KPIs: set_kpi_definition (formula, source system and reference, data owner, frequency), read it before every reading.
@@ -39,17 +39,17 @@ Several matrices: pass matrix_id everywhere as soon as list_matrices shows more 
 same one: the default matrix if it is active, else the first active one.
 Mark visibility "internal" on what must not leave the organization (named prospects or clients, salaries) before share_matrix or an external picture.
 Repairing: delete_element for a duplicate or a mistake (update_element_status "cancelled" for something the organization dropped);
-archive_matrix sets a matrix aside; delete_matrix asks for its exact name and cannot be undone.
+update_matrix archived sets a matrix aside (and renames or attaches one); delete_matrix asks for its exact name and cannot be undone.
 Copying a value from another tool (HubSpot, a finance tool): pass origin_tool, origin_ref and extracted_at with current_value.
 Which of your other tools to pair with Hoshin, family by family: get_help topic "companions".
 To show the matrix to the person in the conversation: show_matrix (the X-Matrix and a card per initiative; hosts with MCP Apps draw it).
-To show the excellence roadmap: show_roadmap (one site, item by item, with its targets) and show_site_comparison (the sites side by side).
+To show the excellence roadmap: show_roadmap (view "site": one site, item by item, with its targets; view "comparison": the sites side by side).
 For anything shown outside the organization, read with get_matrix_data audience "external": the same filter as a public link,
 so you never decide alone what may leave. Each initiative has a page (pageUrl), the reference version to cite.
 For a deck: export_matrix_image (audience "external" leaves out internal elements and every figure; layout "initiatives"
 gives one page per initiative sheet). It returns SVG; format "png" returns the pictures as images, for Google Slides.
-Weekly sync with an execution tool (Linear, Jira): the prompt weekly_sync. Ideas from the field: add_idea, then update_idea to triage.
-Groups and sites: get_cascade, set_matrix_parent.
+Weekly sync with an execution tool (Linear, Jira): the prompt weekly_sync. Ideas from the field: upsert_idea adds one, and with idea_id triages it.
+Groups and sites: get_cascade, update_matrix parent_matrix_id.
 A one-to-one with the owner of an initiative, by questions: get_help topic "coaching".
 The numbers at a glance: get_kpi_board (every KPI month by month under the annual objective it measures, readings that are due,
 and a verdict only where the indicator says which way is better: set_kpi_definition direction).`,
@@ -131,7 +131,7 @@ connector and cannot see your other servers: you can. Look at the tools you hold
   agreed; you send the agenda and the minutes through their tools, with their agreement; record_review keeps the decisions.
 - Written frame and initiative sheets: the document tool where strategy notes already exist. Read them to propose
   set_strategic_context (a draft a person validates) and upsert_initiative_sheet; cite the document, never invent.
-- Ideas from the field: mail, chat or support tickets. add_idea with linked_element_id, the element it concerns.
+- Ideas from the field: mail, chat or support tickets. upsert_idea with linked_element_id, the element it concerns.
 If you see such tools, offer the person once to pair them, family by family, before reading anything in them.
 If you see none, say which family would help most: the source of the KPI readings, then the execution tool, then the calendar.
 A tool without an MCP server or an API: ask for an export (a spreadsheet) and record where it comes from in origin_ref.
@@ -154,10 +154,58 @@ PLAN_LIMIT_MATRICES / PLAN_LIMIT_USERS (plan limit reached), MATRIX_EDIT_RESTRIC
 NOT_ADJACENT (correlation between non-adjacent quadrants), NOT_A_KPI / KPI_NO_PROGRESS (a reading or a definition on a non-KPI, a progress on a KPI),
 NOT_AN_INITIATIVE (a sheet on a non-initiative), HEALTH_NOTE_REQUIRED (a health without its sentence), MEASURE_NOT_A_KPI (measured_by is not a KPI of the matrix),
 PARENT_NOT_FOUND / SELF_PARENT / CADENCE_CYCLE (parent cadence),
+CASCADE_CYCLE / CASCADE_TOO_DEEP (update_matrix or create_matrix: a parent that would make a loop or a fifth level),
 MEETING_ALREADY_SCHEDULED, MEETING_ALREADY_COMPLETED, MEETING_CANCELLED, DATE_IN_FUTURE,
 ELEMENT_NOT_FOUND, VALIDATION_ERROR (with the invalid fields), RATE_LIMITED,
 CONFIRMATION_MISMATCH (delete_matrix: confirm_name is not the exact name), DEFAULT_MATRIX_ADMIN_ONLY (archiving or deleting the default matrix).
 If what you need does not exist, say so with report_missing_capability.`,
+  tools: `Details of the tools, beyond their short descriptions.
+get_matrix_data: view "full" returns strategicContext first (purpose, the vision, context and tradeoffs of the matrix,
+and the vision of the matrix above; a draft in it is a proposal nobody validated yet: strategicContext.matrix.draft),
+then every element (id, title, status, progress, externalRef, indicator type, target and current value, owner), each KPI's
+last 8 readings oldest first, each element's last 3 updates, every correlation, and the score. Each initiative carries its
+sheet and pageUrl (its page in the app: cite it as the reference version); each KPI its definition; each reading its status,
+provisional while its period runs, final after. view "summary" has no element titles. view "elements" without matrix_id
+lists every matrix, each row tagged with matrixId and matrixName. audience "external" leaves out internal elements and their
+correlations, every value, target, unit, link, name, reading, update and definition; a sheet keeps why, expected result,
+milestones, next action and health; the score counts what is shown.
+Completeness score: coverage 15%, density 20%, orphans 20%, chains 25%, indicator balance 20%. Indicator balance: an
+initiative, or an objective through its initiatives, reaching a result (lagging) and a performance (leading) KPI counts 1,
+one type 1/2, none 0; an objective with no initiative is left to chains.
+get_kpi_board: a cell "missing" is a due reading, the last closed month, or the last closed quarter for a quarterly
+indicator. Take it with update_element_status and pass period explicitly (YYYY-MM, or YYYY-Qn): the default period is the
+running quarter and would not fill it. trend compares the last reading with the one before (month with month, quarter with
+quarter); "improving", "worsening" and onTarget exist only when the indicator has a direction. noVerdict: no_direction (ask
+which way is better, set_kpi_definition direction; never call a trend good or bad yourself), no_target, not_a_number (a
+target or reading like "≥ 95" or "1,250": propose to rewrite it), stale, no_reading. A group with no rows is an annual
+objective nothing measures; the group with objective null holds indicators tied to no objective: raise both. One target
+per indicator, for the year. pageUrl is the same board in the app (absent in local mode, which has no owner names).
+get_agenda: reviews to prepare come 7 days ahead (1 for weekly ones); items: review held but not recorded, cadence with no
+review scheduled, KPI without the reading of the last closed period, initiative without an update within the review rhythm,
+overdue action. Pass since = the time of your previous call; openCount still counts every item.
+record_review: the snapshot it keeps (values, progress, health, latest readings, score) is what get_review returns, even
+after a figure was corrected. A review is recorded once (MEETING_ALREADY_COMPLETED).
+upsert_element: north lines are long-term objectives that serve the vision; the vision is the text of set_strategic_context.
+A KPI with readings takes its value from the latest one; a new value goes through update_element_status (current_value with
+period). parent_element_id names the element of the parent matrix this one deploys (usually a parent east or south becomes a
+north or east below); the matrix needs a parent. visibility "internal" does not restrict who reads it inside.
+share_matrix: anyone with the link reads the title, elements, correlations and score until it is revoked or expires; never
+indexed. Without hide_figures, the page opens with the validated sections of the written frame marked shared (purpose and
+vision by default). For sharing inside a claude.ai Team organization, prefer the prompt matrix_artifact.
+set_strategic_context: each field given replaces, null clears, absent is kept. Vision and purpose are meant to be shared once
+validated; context and tradeoffs stay internal unless visibility says otherwise. Validating is done by a person in the app.
+assess_roadmap_item: not_applicable clears the level, a level given later makes the item applicable again. The site keeps
+being judged on its last validated assessment until a person validates the draft; an official assessment is an auditor's.
+translate_roadmap: a translation is part of the standard, so writing one needs an organization admin (an API token created
+by an admin with the admin permission); a claude.ai connector acts as an editor at most and gets 403. At least one text.
+The source language is edited in the app.
+get_management_architecture focus "theme": a deployment score, coverage per level and suggestions; without theme_id or
+theme_name the available themes are listed. focus "topic": the meeting level and cadence for a topic, from its nature and,
+with element_id, from the quadrant of that element.
+Retired names (5.0.0), still answered until 5.1.0 with a "deprecated" field: list_objectives, get_matrix_summary and
+get_matrix_completeness (get_matrix_data view "elements", "summary", "completeness"); add_idea and update_idea (upsert_idea);
+archive_matrix and set_matrix_parent (update_matrix); show_site_comparison (show_roadmap view "comparison");
+diagnose_theme_deployment and suggest_meeting_for_topic (get_management_architecture focus "theme", "topic").`,
   local: `Local mode keeps the matrix in JSON files on this machine (HOSHIN_DATA_DIR); nothing is sent anywhere.
 The same tools work, except what involves other people: the public links (share_matrix, list_matrix_shares, revoke_matrix_share: no public page, and no page URL in the results), the excellence roadmap (it lives in the hosted app), list_members (owners are free text), the validation of the written frame (set_strategic_context writes the text at once) and report_missing_capability (it gives you the address to file it yourself).
 Rights do not apply: whoever runs the server owns the data.`,

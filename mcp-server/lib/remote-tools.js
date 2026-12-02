@@ -542,14 +542,55 @@ export async function reportMissingCapability(api, args = {}) {
 
 // the 2026-11 field feedback sprint, lot A: an agent repairs what it built.
 
-/** archive_matrix: archive (or bring back) a matrix; its data stays, list_matrices hides it. */
-export async function archiveMatrix(api, { matrix_id, archived = true } = {}) {
-  if (!matrix_id) return { error: 'matrix_id is required — find it with list_matrices (include_archived to see archived ones)' };
-  const updated = await api(`/api/matrices/${matrix_id}`, { method: 'PUT', body: JSON.stringify({ isActive: archived === false }) });
+/**
+ * The PUT body of update_matrix (5.0.0: archive_matrix and set_matrix_parent merged, plus
+ * renaming). Only what is given changes. null counts as not given: a client that fills every
+ * optional field with null must not archive or detach a matrix it only meant to rename, so
+ * only an explicit empty string detaches. Returns { error } when nothing usable is given.
+ * Shared with the local mode.
+ */
+export function matrixUpdateBody({ name, archived, parent_matrix_id } = {}) {
+  const body = {};
+  if (name != null) {
+    if (typeof name !== 'string' || !name.trim()) return { error: 'name cannot be empty' };
+    body.name = name.trim();
+  }
+  if (archived != null) {
+    if (typeof archived !== 'boolean') return { error: 'archived must be true or false' };
+    body.isActive = !archived;
+  }
+  if (parent_matrix_id != null) body.parentMatrixId = parent_matrix_id === '' ? null : parent_matrix_id;
+  if (Object.keys(body).length === 0) return { error: 'Nothing to update: pass name, archived or parent_matrix_id' };
+  return { body };
+}
+
+/** What update_matrix says it did; the matrix is named by its name after the change. */
+export function matrixUpdateMessage(body, matrix) {
+  const done = [];
+  if ('name' in body) done.push('renamed');
+  if ('isActive' in body) {
+    done.push(body.isActive ? 'active again' : 'archived: its data is kept, list_matrices with include_archived shows it');
+  }
+  if ('parentMatrixId' in body) done.push(matrix.parentMatrixId ? 'attached under its parent' : 'detached from any parent');
+  return `Matrix "${matrix.name}" ${done.join('; ')}`;
+}
+
+/** update_matrix: rename, archive or bring back, attach or detach, in one PUT. */
+export async function updateMatrix(api, args = {}) {
+  if (!args.matrix_id) return { error: 'matrix_id is required — find it with list_matrices (include_archived to see archived ones)' };
+  const update = matrixUpdateBody(args);
+  if (update.error) return update;
+  const updated = await api(`/api/matrices/${args.matrix_id}`, { method: 'PUT', body: JSON.stringify(update.body) });
   return {
     success: true,
-    message: archived === false ? `Matrix "${updated.name}" is active again` : `Matrix "${updated.name}" archived: its data is kept, list_matrices with include_archived shows it`,
-    matrix: { id: updated.id, name: updated.name, isActive: updated.isActive, isDefault: updated.isDefault },
+    message: matrixUpdateMessage(update.body, updated),
+    matrix: {
+      id: updated.id,
+      name: updated.name,
+      isActive: updated.isActive,
+      isDefault: updated.isDefault,
+      parentMatrixId: updated.parentMatrixId ?? null,
+    },
   };
 }
 
@@ -562,7 +603,7 @@ export function deletionConfirmed(name, confirmName) {
 export async function deleteMatrix(api, { matrix_id, confirm_name } = {}) {
   if (!matrix_id) return { error: 'matrix_id is required — find it with list_matrices' };
   if (typeof confirm_name !== 'string' || !confirm_name.trim()) {
-    return { error: 'confirm_name is required: the exact name of the matrix. Deleting cannot be undone; archive_matrix keeps the data.' };
+    return { error: 'confirm_name is required: the exact name of the matrix. Deleting cannot be undone; update_matrix with archived: true keeps the data.' };
   }
   const matrix = await api(`/api/matrices/${matrix_id}?elements=false`);
   if (!deletionConfirmed(matrix.name, confirm_name)) {
@@ -839,7 +880,7 @@ export async function assessRoadmapItem(api, args = {}) {
   };
 }
 
-// show_roadmap and show_site_comparison: the roadmap as an MCP App (lib/roadmap-app-view.js).
+// show_roadmap (views site and comparison): the roadmap as an MCP App (lib/roadmap-app-view.js).
 const NO_SITE = 'No site is on this roadmap yet: a site appears once it has a target or an assessment (the app, or assess_roadmap_item).';
 
 export async function showRoadmap(api, { roadmap_id, matrix_id, lang } = {}) {
@@ -856,7 +897,7 @@ export async function showRoadmap(api, { roadmap_id, matrix_id, lang } = {}) {
   const site = wanted ? view.sites.find((s) => s.matrixId === wanted) : view.sites.length === 1 ? view.sites[0] : null;
   if (!site) {
     return {
-      error: wanted ? `No site "${matrix_id}" on this roadmap: pass one of the sites below` : 'Several sites on this roadmap: pass matrix_id, or use show_site_comparison to see them side by side',
+      error: wanted ? `No site "${matrix_id}" on this roadmap: pass one of the sites below` : 'Several sites on this roadmap: pass matrix_id, or view "comparison" to see them side by side',
       sites: listed,
     };
   }

@@ -6,7 +6,7 @@ objectives, initiatives, KPIs, the correlations between them, the review
 cadences that keep them alive, and a completeness score that gives a verdict
 instead of a vibe.
 
-**44 tools · 9 guided prompts · 2 transports · a Claude plugin · MCP revisions 2026-07-28 and 2025-11-25 · MIT.**
+**36 tools · 9 guided prompts · 2 transports · a Claude plugin · MCP revisions 2026-07-28 and 2025-11-25 · MIT.**
 
 Registry entry: [`io.github.wellknownmcp/hoshin-kanri`](https://registry.modelcontextprotocol.io)
 · npm: [`hoshin-kanri-mcp`](https://www.npmjs.com/package/hoshin-kanri-mcp)
@@ -108,7 +108,7 @@ versionable, yours. See [docs/data-residency.md](docs/data-residency.md).
 The full list, grouped by what an agent does with them, is in
 [`mcp-server/README.md`](mcp-server/README.md#tools). A few worth calling out:
 
-- **`get_matrix_completeness`** returns a 0–100 score across five metrics (coverage, correlation density,
+- **`get_matrix_data`** with `view: "completeness"` returns a 0–100 score across five metrics (coverage, correlation density,
   orphan elements, end-to-end strategic chains, leading/lagging indicator balance) with the specific
   suggestions behind it. This is the part that makes an agent useful rather than agreeable.
 - **`get_agenda`** tells a recurring agent where the organization stands in its review cycle and what is
