@@ -108,13 +108,13 @@ Pass audience "external" for anything shown outside the organization: the filter
   {
     name: 'get_agenda',
     description:
-      'Where the organization stands in its review cycle: today (UTC), reviews ahead, last reviews and their decisions, and what is due (review to prepare or record, missing KPI reading, initiative without update, overdue action). Each item has a stable key and names its matrix (byMatrix counts all due items per matrix, whatever since): pass since to get only what is new. Call it first in any follow-up session and at every heartbeat (get_help topic "heartbeat").',
+      'Where the organization stands in its review cycle: today (UTC), reviews ahead, last reviews and their decisions, and what is due (review to prepare or record, missing KPI reading, initiative without update, overdue action). Each item has a stable key and names its matrix; with several matrices it reads the default one (scope says which) and byMatrix counts what is due in every matrix. Pass since to get only what is new. Call it first in any follow-up session and at every heartbeat (get_help topic "heartbeat").',
     inputSchema: {
       type: 'object',
       properties: {
         since: { type: 'string', description: 'ISO date or datetime of your previous call: only items due after it' },
         horizon_days: { type: 'number', description: 'How far ahead the calendar looks, 1 to 180 days (default 30)' },
-        matrix_id: { type: 'string', description: 'Limit indicators, initiatives and actions to one matrix, and last reviews to those of this matrix or of none; cadences and the calendar stay organization-wide' }
+        matrix_id: { type: 'string', description: 'A matrix, or "all" for the whole organization (a heartbeat). Default: the default matrix when there are several active ones. Items of the organization (a cadence, the purpose) and the calendar are always there' }
       }
     }
   },

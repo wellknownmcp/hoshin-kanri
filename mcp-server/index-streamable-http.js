@@ -19,7 +19,7 @@ import { assertSafeEndpoint } from './lib/safe-endpoint.js';
 import { registerAgendaResource } from './lib/agenda-resource.js';
 import { architectureFocus, resolveToolCall, withDeprecation } from './lib/tool-aliases.js';
 import { toolCallLine } from './lib/tool-usage-log.js';
-import { apiErrorMessage, pendingContext, viewAudienceError, listMatrices, pickMatrix, findElement, elementBody, ideaUpdateBody, updateElementStatus, managementArchitecture, diagnoseThemeDeployment, suggestMeetingForTopic, getAgenda, scheduleReview, recordReview, getExcellenceRoadmap, assessRoadmapItem, getRoadmapTranslation, translateRoadmap, showRoadmap, compareSites, whoami, reportMissingCapability, updateMatrix, deleteMatrix, deleteElement, exportMatrixImage, getReview, upsertInitiativeSheet, setKpiDefinition, setStrategicContext, langQuery, upsertCadence, listMembers, showMatrix } from './lib/remote-tools.js';
+import { apiErrorMessage, pendingContext, purposeScopeOnRead, agendaScope, viewAudienceError, listMatrices, pickMatrix, findElement, elementBody, ideaUpdateBody, updateElementStatus, managementArchitecture, diagnoseThemeDeployment, suggestMeetingForTopic, getAgenda, scheduleReview, recordReview, getExcellenceRoadmap, assessRoadmapItem, getRoadmapTranslation, translateRoadmap, showRoadmap, compareSites, whoami, reportMissingCapability, updateMatrix, deleteMatrix, deleteElement, exportMatrixImage, getReview, upsertInitiativeSheet, setKpiDefinition, setStrategicContext, langQuery, upsertCadence, listMembers, showMatrix } from './lib/remote-tools.js';
 import { toolResult } from './lib/matrix-view.js';
 import { getHelp, SERVER_INSTRUCTIONS } from './lib/help.js';
 import { allowedOrigins, originAllowed } from './lib/origin.js';
@@ -395,6 +395,8 @@ async function handleGetMatrixSummary(args, authContext) {
     strategicContext: matrix.strategicContext ?? null,
     // What of it waits for a person: an agent reading only this must not write it again.
     pendingDraft: pendingContext(matrix.strategicContext),
+    // The purpose frames every active matrix of the organization, not this one alone.
+    purposeScope: purposeScopeOnRead(matrix.strategicContext, matrices),
     ideasOverview: ideasSummary.overview,
     aiContext: ideasSummary.aiPromptContext
   };
@@ -452,6 +454,7 @@ async function handleGetMatrixData(args, authContext) {
     // this matrix, the vision of the matrix above. `draft` is a proposal nobody validated.
     strategicContext: matrix.strategicContext ?? null,
     pendingDraft: pendingContext(matrix.strategicContext),
+    purposeScope: aud ? null : purposeScopeOnRead(matrix.strategicContext, matrices),
     quadrantLabels: {
       north: getQuadrantLabel('north'),
       east: getQuadrantLabel('east'),
@@ -775,7 +778,12 @@ async function handleSuggestMeetingForTopic(args, authContext) {
 }
 
 async function handleGetAgenda(args, authContext) {
-  return { ...(await getAgenda(apiFor(authContext), args)), organization: authContext.organizationName };
+  const api = apiFor(authContext);
+  const picked = agendaScope(await listMatrices(api, { includeArchived: true }), args.matrix_id);
+  if (picked.error) return picked;
+  const { matrixId, scope } = picked;
+  const agenda = await getAgenda(api, { since: args.since, horizon_days: args.horizon_days, matrix_id: matrixId ?? undefined });
+  return { ...agenda, scope, organization: authContext.organizationName };
 }
 
 async function handleScheduleReview(args, authContext) {

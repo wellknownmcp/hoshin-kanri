@@ -54,7 +54,7 @@ A one-to-one with the owner of an initiative, by questions: get_help topic "coac
 The numbers at a glance: get_kpi_board (every KPI month by month under the annual objective it measures, readings that are due,
 and a verdict only where the indicator says which way is better: set_kpi_definition direction).`,
   heartbeat: `A recurring agent (a scheduled task, a heartbeat) does this at each pass:
-whoami once, then get_agenda with since = the time of its previous pass. For each item, by kind:
+whoami once, then get_agenda with matrix_id "all" and since = the time of its previous pass. For each item, by kind:
 - review_upcoming: prepare it. Take the readings that are due (see kpi_reading_missing), update the initiatives,
   then write the agenda for the people (get_matrix_data). Alone: yes. Send it to the people who run the review.
 - review_unrecorded: the review was held and not recorded. Ask the people what was decided; then record_review with

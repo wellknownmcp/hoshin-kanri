@@ -115,12 +115,7 @@ export function computeAgenda(input, opts) {
         const c = cadenceById.get(r.cadenceId);
         if (!c || r.status !== 'scheduled')
             continue;
-        // With a matrix asked for, a review of another matrix is not its business (same rule as
-        // recentReviews below); the calendar stays organization-wide.
-        const otherMatrix = Boolean(opts.matrixId && r.matrixId && r.matrixId !== opts.matrixId);
         if (r.scheduledDate < today) {
-            if (otherMatrix)
-                continue;
             items.push({
                 ...base,
                 key: `review_unrecorded:${r.id}`,
@@ -140,7 +135,7 @@ export function computeAgenda(input, opts) {
             calendar.push({ date: r.scheduledDate, cadenceId: c.id, cadenceName: c.name, cadenceType: c.type, reviewId: r.id, status: 'scheduled' });
         }
         const prepFrom = addDays(r.scheduledDate, -prepDays(c.frequency));
-        if (prepFrom <= today && !otherMatrix) {
+        if (prepFrom <= today) {
             items.push({
                 ...base,
                 key: `review_upcoming:${r.id}`,
@@ -327,13 +322,17 @@ export function computeAgenda(input, opts) {
     const byMatrix = [...counts.entries()]
         .map(([id, openCount]) => ({ matrixId: id, matrixName: id ? (matrixNames.get(id) ?? null) : null, openCount }))
         .sort((x, y) => y.openCount - x.openCount || (x.matrixName ?? '').localeCompare(y.matrixName ?? ''));
-    const visible = since ? items.filter((i) => i.dueSince > since) : items;
+    // With a matrix asked for: its items and those of the organization (a cadence without a
+    // review, the purpose); a review of another matrix is not its business (same rule as
+    // recentReviews). byMatrix above counts every matrix, so nothing due elsewhere goes unseen.
+    const scoped = matrixId ? items.filter((i) => i.matrixId === null || i.matrixId === matrixId) : items;
+    const visible = since ? scoped.filter((i) => i.dueSince > since) : scoped;
     const month = today.slice(0, 7);
     return {
         now: { datetime: iso(now), date: today, quarter: `${today.slice(0, 4)}-Q${Math.floor((Number(today.slice(5, 7)) - 1) / 3) + 1}`, month, timezone: 'UTC' },
         horizonDays,
         since,
-        openCount: items.length,
+        openCount: scoped.length,
         items: visible,
         byMatrix,
         calendar,

@@ -485,6 +485,35 @@ export async function suggestMeetingForTopic(api, { topic, element_id } = {}) {
 // record_review. The API computes the agenda; these only map arguments.
 // ---------------------------------------------------------------------------
 
+/**
+ * Which matrix get_agenda reads (third-party agent feedback, 2026-12-02: read without
+ * matrix_id, the items of every matrix mixed). "all": the organization; an id: that matrix;
+ * nothing: the default matrix when several are active, the organization otherwise. byMatrix
+ * counts every matrix whatever the scope, so nothing due elsewhere goes unseen. The resource
+ * hoshin://agenda and the notifications stay organization-wide. Shared by both transports.
+ */
+export function agendaScope(matrices, matrixId) {
+  const rows = (matrices || []).filter(Boolean);
+  const active = rows.filter((m) => m.isActive !== false);
+  if (matrixId === 'all' || (!matrixId && active.length <= 1)) {
+    return { matrixId: null, scope: { matrixId: null, matrixName: null, note: 'The whole organization.' } };
+  }
+  if (matrixId) {
+    const asked = rows.find((m) => m.id === matrixId);
+    if (!asked) return { error: `Matrix "${matrixId}" not found (list_matrices gives the ids, "all" reads the whole organization)` };
+    return { matrixId, scope: { matrixId, matrixName: asked.name } };
+  }
+  const def = pickMatrix(rows);
+  return {
+    matrixId: def.id,
+    scope: {
+      matrixId: def.id,
+      matrixName: def.name,
+      note: `The default matrix, one of ${active.length} active: byMatrix counts what is due in each. Pass matrix_id for another one, or "all" for the whole organization.`,
+    },
+  };
+}
+
 export async function getAgenda(api, { since, horizon_days, matrix_id } = {}) {
   const params = new URLSearchParams();
   if (since) params.set('since', since);
@@ -783,6 +812,17 @@ export function pendingContext(ctx) {
 }
 
 /** The purpose frames every active matrix: said when there is more than one. */
+/**
+ * The same scope on a read: an agent reading a matrix sees that its purpose is the
+ * organization's (third-party agent feedback, 2026-12-02: the warning only came on a write).
+ * Null without a purpose, validated or proposed.
+ */
+export function purposeScopeOnRead(ctx, matrices) {
+  const p = ctx?.purpose;
+  if (!p || (!p.text && !p.draft?.text)) return null;
+  return purposeScope((matrices || []).filter((m) => m && m.isActive !== false).length);
+}
+
 export function purposeScope(activeMatrices) {
   return {
     appliesTo: 'organization',

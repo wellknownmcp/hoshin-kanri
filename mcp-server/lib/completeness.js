@@ -581,10 +581,13 @@ function generateAIContext(matrixName, score, level, elements, orphans, chains, 
     parts.push(`KPIs: ${result} result (lagging), ${performance} performance (leading)${unclassified > 0 ? `, ${unclassified} unclassified` : ''}.`);
 
     const balanceRate = indicatorBalance.score;
+    const rule = 'each objective and initiative counts 1 when its KPIs include a result and a performance one, 1/2 with one type only, 0 with none (an unclassified KPI counts for neither)';
     if (balanceRate < 50) {
-      parts.push(`Weak indicator balance (${balanceRate}%): objectives and initiatives lack KPIs of both types.`);
+      parts.push(`Weak indicator balance (${balanceRate}%): ${rule}.`);
     } else if (balanceRate < 80) {
-      parts.push(`Partial indicator balance (${balanceRate}%): some elements only have one KPI type.`);
+      parts.push(`Partial indicator balance (${balanceRate}%): ${rule}.`);
+    } else if (balanceRate < 100) {
+      parts.push(`Indicator balance ${balanceRate}%: ${rule}.`);
     }
   }
 

@@ -28,7 +28,7 @@ import path from 'node:path';
 import { tools, getQuadrantLabel } from './lib/tool-definitions.js';
 import { promptsList, getPromptMessages } from './lib/prompt-definitions.js';
 import { architectureFocus, resolveToolCall, withDeprecation } from './lib/tool-aliases.js';
-import { elementBody, ideaUpdateBody, matrixUpdateBody, matrixUpdateMessage, currentQuarter, comparePeriods, PERIOD_PATTERN, deletionConfirmed, readingOrigin, IMAGE_NOTE, sheetBody, kpiDefinitionBody, contextBody, purposeBody, purposeScope, viewAudienceError, cadenceBody, readingStatus } from './lib/remote-tools.js';
+import { elementBody, ideaUpdateBody, matrixUpdateBody, matrixUpdateMessage, currentQuarter, comparePeriods, PERIOD_PATTERN, deletionConfirmed, readingOrigin, IMAGE_NOTE, sheetBody, kpiDefinitionBody, contextBody, purposeBody, purposeScope, purposeScopeOnRead, agendaScope, viewAudienceError, cadenceBody, readingStatus } from './lib/remote-tools.js';
 import { renderInitiativeSheetSvg, renderXMatrixSvg } from './lib/xmatrix-svg.js';
 import { externalMatrix } from './lib/external-view.js';
 import { toolResult, viewPayload } from './lib/matrix-view.js';
@@ -183,6 +183,7 @@ async function handleGetMatrixSummary(args) {
     };
   }
 
+  const strategicContext = await store.getStrategicContext(matrix.id);
   const result = {
     matrixId: matrix.id,
     matrixName: matrix.name,
@@ -196,8 +197,9 @@ async function handleGetMatrixSummary(args) {
       west: matrix.elements?.west?.length || 0
     },
     correlationsCount: matrix.correlations?.length || 0,
-    strategicContext: await store.getStrategicContext(matrix.id),
+    strategicContext,
     pendingDraft: null, // local mode has no validation step, so nothing waits
+    purposeScope: purposeScopeOnRead(strategicContext, matrices),
     ideasOverview: summary.overview,
     aiContext: summary.aiPromptContext
   };
@@ -261,6 +263,7 @@ async function handleGetMatrixData(args) {
     // completeness is optional context — the full dataset is still useful without it
   }
 
+  const strategicContext = await store.getStrategicContext(matrix.id, { external: audience === 'external', lang });
   const full = {
     matrix: {
       id: matrix.id,
@@ -270,8 +273,9 @@ async function handleGetMatrixData(args) {
       owner: matrix.owner,
       parentMatrixId: matrix.parentMatrixId ?? null
     },
-    strategicContext: await store.getStrategicContext(matrix.id, { external: audience === 'external', lang }),
+    strategicContext,
     pendingDraft: null, // local mode has no validation step, so nothing waits
+    purposeScope: audience === 'external' ? null : purposeScopeOnRead(strategicContext, matrices),
     quadrantLabels: {
       north: getQuadrantLabel('north'),
       east: getQuadrantLabel('east'),
@@ -986,8 +990,12 @@ function buildServer({ era = 'legacy' } = {}) {
           result = await handleGetManagementArchitecture(args);
           break;
         case 'get_agenda': {
-          const { since, horizon_days, matrix_id } = args;
-          result = computeAgenda(await store.getAgendaInput(matrix_id), { now: new Date(), since, horizonDays: horizon_days, matrixId: matrix_id });
+          const { since, horizon_days } = args;
+          const rows = (await orderedMatrices()).map((r) => ({ ...r.matrix, isDefault: r.isDefault }));
+          const picked = agendaScope(rows, args.matrix_id);
+          if (picked.error) { result = picked; break; }
+          const { matrixId, scope } = picked;
+          result = { ...computeAgenda(await store.getAgendaInput(), { now: new Date(), since, horizonDays: horizon_days, matrixId }), scope };
           break;
         }
         case 'schedule_review':

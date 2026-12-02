@@ -8,8 +8,9 @@ description: What a recurring or scheduled agent does at each pass on a Hoshin K
 At each pass:
 
 1. `whoami` once per session.
-2. `get_agenda` with `since` = the time of the previous pass, so nothing is handled twice. Each item has a
-   stable `key` and the date it became due.
+2. `get_agenda` with `matrix_id: "all"` (the whole organization; without it, the default matrix when
+   there are several) and `since` = the time of the previous pass, so nothing is handled twice. Each item
+   has a stable `key`, its matrix and the date it became due.
 3. For each item, by `kind`:
    - `review_upcoming`: prepare it. Take the readings that are due, update the initiatives, write the agenda
      for the people (`get_matrix_data`). You may do this alone; send it to the people who run the review.

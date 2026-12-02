@@ -1,5 +1,22 @@
 # Changelog
 
+## 5.0.3 — 2026-12-02
+
+From a fourth run by the same third-party MCP client. Plugin 1.6.1.
+
+### Changed
+
+- `get_agenda` without `matrix_id`, in an organization with several active matrices, reads the default
+  matrix; `matrix_id: "all"` reads the whole organization. The response says which in `scope`, and
+  `byMatrix` counts what is due in every matrix whatever the scope. Items of the organization (a cadence
+  without a review, the purpose) and the calendar stay in every scope. An unknown `matrix_id` is an
+  error in both transports. The resource `hoshin://agenda` and the notifications stay organization-wide.
+  The `agent-heartbeat` skill and the `heartbeat` help ask for `matrix_id: "all"`.
+- `get_matrix_data` (views `full` and `summary`) carries `purposeScope` when the organization has a
+  purpose, validated or proposed: it frames every active matrix. Not in an external reading.
+- The score text explains the indicator balance: each objective and initiative counts 1 with a result
+  and a performance KPI, 1/2 with one type only, 0 with none.
+
 ## 5.0.2 — 2026-12-02
 
 From a third run by the same third-party MCP client.
