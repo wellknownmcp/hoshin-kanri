@@ -1,6 +1,6 @@
 {
   "name": "hoshin-kanri-mcp",
-  "version": "5.0.3",
+  "version": "5.0.4",
   "description": "Hoshin Kanri X-Matrix MCP server — sovereign local JSON mode (data never leaves your machine) or the hosted server at https://hoshin.app/mcp (Streamable HTTP, OAuth). 36 tools, 9 guided prompts: strategy deployment, review cadences, completeness score, weekly execution sync.",
   "type": "module",
   "mcpName": "io.github.wellknownmcp/hoshin-kanri",

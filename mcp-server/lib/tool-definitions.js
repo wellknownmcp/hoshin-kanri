@@ -369,7 +369,7 @@ Pass audience "external" for anything shown outside the organization: the filter
       type: 'object',
       properties: {
         matrix_id: { type: 'string', description: 'UUID of the matrix for vision, context, tradeoffs (default: the default matrix)' },
-        purpose: { type: ['string', 'null'], maxLength: 3000, description: 'Why the organization exists; one text for all its matrices' },
+        purpose: { type: ['string', 'null'], maxLength: 3000, description: 'Why the organization exists: one text for the whole organization, not this matrix. Once validated it replaces the purpose of every matrix (purposeScope in get_matrix_data counts them)' },
         purpose_label: { type: ['string', 'null'], maxLength: 60, description: 'What they call it: "Purpose", "Mission"…' },
         vision: { type: ['string', 'null'], maxLength: 4000, description: 'Where it wants to be at the horizon of the matrix' },
         context: { type: ['string', 'null'], maxLength: 4000, description: 'Where it starts from, what changed' },

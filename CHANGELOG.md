@@ -1,5 +1,15 @@
 # Changelog
 
+## 5.0.4 — 2026-12-02
+
+### Changed
+
+- `purposeScope` in `get_matrix_data` is there even when the organization has no purpose yet: an
+  agent reads before its first write that the purpose is one text for every active matrix. With a
+  purpose, the warning says that writing it again proposes a new text for all of them.
+- The `purpose` argument of `set_strategic_context` says it replaces the purpose of every matrix once
+  validated.
+
 ## 5.0.3 — 2026-12-02
 
 From a fourth run by the same third-party MCP client. Plugin 1.6.1.

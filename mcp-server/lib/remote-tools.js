@@ -813,23 +813,25 @@ export function pendingContext(ctx) {
 
 /** The purpose frames every active matrix: said when there is more than one. */
 /**
- * The same scope on a read: an agent reading a matrix sees that its purpose is the
- * organization's (third-party agent feedback, 2026-12-02: the warning only came on a write).
- * Null without a purpose, validated or proposed.
+ * The same scope on a read, before anything is written (third-party agent feedback,
+ * 2026-12-02: the warning only came on a write, then only once a purpose existed). Null
+ * when the frame is not read (an external reading has none of it).
  */
 export function purposeScopeOnRead(ctx, matrices) {
-  const p = ctx?.purpose;
-  if (!p || (!p.text && !p.draft?.text)) return null;
-  return purposeScope((matrices || []).filter((m) => m && m.isActive !== false).length);
+  if (!ctx) return null;
+  const p = ctx.purpose;
+  const exists = Boolean(p && (p.text || p.draft?.text));
+  return purposeScope((matrices || []).filter((m) => m && m.isActive !== false).length, { exists });
 }
 
-export function purposeScope(activeMatrices) {
+export function purposeScope(activeMatrices, { exists = true } = {}) {
+  const warning = exists
+    ? `The purpose belongs to the organization, not to one matrix: it frames all ${activeMatrices} active matrices. Writing it again proposes a new text for all of them, which replaces the current one once validated. Check with the person that it fits them all; what is specific to one matrix goes in its vision.`
+    : `The organization has no purpose yet. It is one text for the whole organization: once validated it frames all ${activeMatrices} active matrices, so write it for all of them; what is specific to one matrix goes in its vision.`;
   return {
     appliesTo: 'organization',
     activeMatrices,
-    ...(activeMatrices > 1 && {
-      warning: `The purpose belongs to the organization, not to one matrix: it frames all ${activeMatrices} active matrices. Check with the person that it fits them all; what is specific to one matrix goes in its vision.`,
-    }),
+    ...(activeMatrices > 1 && { warning }),
   };
 }
 
