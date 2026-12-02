@@ -24,6 +24,7 @@ import { allowedOrigins, originAllowed } from './lib/origin.js';
 import { createOrgHandlers } from './lib/org-handlers.js';
 import { createListenLimits } from './lib/listen-limits.js';
 import { sessionsToEvict } from './lib/session-room.js';
+import { attachSkills, loadSkillCatalog } from './lib/skills.js';
 
 // Load environment variables
 dotenv.config({ path: '../.env' });
@@ -38,6 +39,9 @@ const WWW_AUTHENTICATE = `Bearer resource_metadata="${PUBLIC_URL}/.well-known/oa
 
 // Origin validation (MCP Streamable HTTP, MUST): lib/origin.js.
 const ALLOWED_ORIGINS = allowedOrigins();
+
+// The plugin's skills, served over MCP when MCP_SKILLS=on (lib/skills.js). Loaded once.
+const SKILL_CATALOG = await loadSkillCatalog();
 
 // Session management: sessionId → { transport, server, authContext, principal,
 // organizationId, organizationName, lastSeen, activeStreams }
@@ -683,7 +687,9 @@ async function handleSetCorrelation(args, authContext) {
     success: true,
     removed,
     message: removed ? 'Correlation removed' : `Correlation set to ${strength}`,
-    correlation: result.correlation ?? null,
+    // The API answers with the correlation itself (formatCorrelation), not under
+    // a `correlation` key: reading result.correlation always gave null (2026-12-02).
+    correlation: removed ? null : result,
     organization: authContext.organizationName
   };
 }
@@ -987,7 +993,10 @@ function createServer(authContext, era = 'legacy') {
   // hoshin://agenda, re-read with the session's current token (refreshed by each POST).
   // 2025: a session's resources/subscribe starts the watch. 2026: one server per request,
   // the per-org handler (lib/org-handlers.js) watches while a listen stream is open.
-  registerAgendaResource(server, () => getAgenda(apiFor(authContext)), { watch: era === 'modern' ? 'none' : 'subscribe' });
+  registerAgendaResource(server, () => getAgenda(apiFor(authContext)), {
+    watch: era === 'modern' ? 'none' : 'subscribe',
+    readSkill: attachSkills(server, SKILL_CATALOG),
+  });
 
   // List prompts
   server.setRequestHandler('prompts/list', async () => ({ prompts: promptsList }));

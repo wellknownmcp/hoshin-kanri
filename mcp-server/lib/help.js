@@ -41,6 +41,7 @@ Mark visibility "internal" on what must not leave the organization (named prospe
 Repairing: delete_element for a duplicate or a mistake (update_element_status "cancelled" for something the organization dropped);
 archive_matrix sets a matrix aside; delete_matrix asks for its exact name and cannot be undone.
 Copying a value from another tool (HubSpot, a finance tool): pass origin_tool, origin_ref and extracted_at with current_value.
+Which of your other tools to pair with Hoshin, family by family: get_help topic "companions".
 To show the matrix to the person in the conversation: show_matrix (the X-Matrix and a card per initiative; hosts with MCP Apps draw it).
 To show the excellence roadmap: show_roadmap (one site, item by item, with its targets) and show_site_comparison (the sites side by side).
 For anything shown outside the organization, read with get_matrix_data audience "external": the same filter as a public link,
@@ -84,7 +85,8 @@ collection recipe in your own configuration: they are how you work, not the stra
   You write a draft; a person validates it in the app, at the link the tool returns. A draft is a proposal: never
   present it as the position of the organization, and never as validated. North lines are long-term objectives
   that serve the vision, not the vision itself.
-- 3 to 5 elements per quadrant: fewer leaves the strategy vague, more dilutes it (the completeness score counts it).
+- Elements per quadrant, as the completeness score counts them: north 3 to 5, east 3 to 7, south 5 to 10, west 3 to 6. Fewer leaves the strategy vague,
+  more dilutes it.
 - Correlation strength: strong = the initiative is designed for this objective, or the KPI measures it directly;
   medium = it contributes clearly but is not the main lever; weak = an indirect or partial effect. No link rather than a weak one
   when in doubt: a matrix full of weak links tells the committee nothing.
@@ -93,6 +95,9 @@ collection recipe in your own configuration: they are how you work, not the stra
   amounts, salaries): upsert_element with visibility. Public pages and external pictures leave it out, with its links.
 - A KPI measures an annual objective through the initiatives that serve it. Give each KPI indicator_type
   (result or performance) and a definition (set_kpi_definition), so another agent computes it the same way.
+  The indicator balance of the score counts an annual objective or an initiative as balanced when it reaches at
+  least one result KPI and one performance KPI (an objective through its initiatives). Link a KPI only where it
+  truly measures the line: a balance bought with artificial links misleads the committee.
 - Each initiative gets a sheet a committee reads in two minutes (upsert_initiative_sheet). When an execution tool
   holds the project, set external_ref, keep the tasks there and the sheet as its summary.`,
   coaching: `Coaching the owner of an initiative: you ask five questions, the person answers. You never propose
@@ -113,6 +118,23 @@ upsert_initiative_sheet next_action; the health stays the owner's call.
 The app has no field yet for a target condition of the coming weeks nor for an experiment and its result: they
 live in the notes. The pattern is the coaching kata described by Mike Rother (Toyota Kata, McGraw-Hill, 2009);
 "kata" is his word, not an official Toyota procedure, so do not say "Toyota does it this way".`,
+  companions: `Hoshin holds the strategy and its reviews; the facts it needs live in other tools. This server has no
+connector and cannot see your other servers: you can. Look at the tools you hold besides these, and pair them by family:
+- KPI readings (west): accounting, finance, BI or CRM tools (a semantic layer or a dashboard tool counts).
+  Read the KPI's definition first (get_matrix_data, kpiDefinition: source_system, source_ref, formula; set_kpi_definition
+  writes it), take the value there, then update_element_status with current_value, period, origin_tool, origin_ref and extracted_at.
+- Initiatives (south): the execution tool where the project lives (Linear, Jira, Asana...). Set external_ref on the
+  initiative, read progress there, write it with update_element_status (progress, notes). Tasks stay in that tool;
+  the prompt weekly_sync carries the whole routine.
+- Reviews: a calendar and a mail or chat tool. get_agenda says what is due; schedule_review records the date the people
+  agreed; you send the agenda and the minutes through their tools, with their agreement; record_review keeps the decisions.
+- Written frame and initiative sheets: the document tool where strategy notes already exist. Read them to propose
+  set_strategic_context (a draft a person validates) and upsert_initiative_sheet; cite the document, never invent.
+- Ideas from the field: mail, chat or support tickets. add_idea with linked_element_id, the element it concerns.
+If you see such tools, offer the person once to pair them, family by family, before reading anything in them.
+If you see none, say which family would help most: the source of the KPI readings, then the execution tool, then the calendar.
+A tool without an MCP server or an API: ask for an export (a spreadsheet) and record where it comes from in origin_ref.
+Each tool keeps its own rights: read there only what the person may read there. Never copy a figure without its origin.`,
   prompts: `Two prompts carry a whole workflow. Clients that do not show MCP prompts can read their text here,
 in "prompts" below: follow it as if the user had picked the prompt.
 - matrix_artifact: build an interactive X-Matrix for a leadership meeting from get_matrix_data.
@@ -178,5 +200,5 @@ export function localCapabilityReport(args = {}) {
 
 /** Sent at initialization: clients put it in the model's context without a tool call. */
 export const SERVER_INSTRUCTIONS = `Hoshin Kanri keeps the organization's strategy as an X-Matrix (north: long-term objectives, east: annual objectives, south: initiatives, west: KPIs) and runs its review cycle. Above the lines, a written frame says why: the purpose of the organization and the vision, context and tradeoffs of each matrix (strategicContext in get_matrix_data; set_strategic_context proposes a draft a person validates in the app).
-Start with whoami (who you act as, what you may change), then list_matrices, then get_agenda (today's date and what is due before the next review). get_help explains workflows, rights and error codes.
+Start with whoami (who you act as, what you may change), then list_matrices, then get_agenda (today's date and what is due before the next review). get_help explains workflows, rights and error codes; its topic "companions" says how to pair Hoshin with the other tools you hold (finance, BI, CRM, projects, calendar).
 Read before you write. People decide; you prepare, update readings and progress, and record what the review decided (record_review). If something you need does not exist, use report_missing_capability.`;

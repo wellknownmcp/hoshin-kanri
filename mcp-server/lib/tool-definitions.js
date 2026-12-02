@@ -141,7 +141,7 @@ export const tools = [
   },
   {
     name: 'get_matrix_summary',
-    description: 'Get a summary of an X-Matrix: element counts per quadrant, key correlations, and the ideas inbox. Defaults to the default matrix of the organization; pass matrix_id for another one (a site or business unit in a cascade, or another language).',
+    description: 'Get a summary of an X-Matrix: element counts per quadrant (no element titles), key correlations, the written frame, and the ideas inbox. For the full state of a matrix (elements, links, values, score), call get_matrix_data. In the written frame, strategicContext.matrix.draft holds what set_strategic_context wrote and nobody validated yet, while vision, context and tradeoffs stay null until a person validates it. Defaults to the default matrix of the organization; pass matrix_id for another one (a site or business unit in a cascade, or another language).',
     inputSchema: {
       type: 'object',
       properties: {
@@ -505,7 +505,7 @@ Not available in local JSON mode (sovereign mode has no cloud page by design —
   {
     name: 'upsert_element',
     description:
-      'Create an X-Matrix element, or update one when element_id is given. Quadrants: north = 3-5 year vision, east = annual objectives, south = initiatives, west = KPIs. A west element should carry indicator_type so the completeness score can judge the leading/lagging balance. Aim for 3 to 5 elements per quadrant. Use status "draft" for a hypothesis the committee has not validated yet. Set visibility "internal" at creation for anything that must not leave the organization (named prospects, amounts, salaries), before any share or export. The initiative sheet and the KPI definition are written by upsert_initiative_sheet and set_kpi_definition.',
+      'Create an X-Matrix element, or update one when element_id is given. Quadrants: north = long-term objectives (3 to 5 years; the vision itself is text, set_strategic_context), east = annual objectives, south = initiatives, west = KPIs. A west element should carry indicator_type so the completeness score can judge the leading/lagging balance. The completeness score expects north 3 to 5, east 3 to 7, south 5 to 10, west 3 to 6 elements. Use status "draft" for a hypothesis the committee has not validated yet. Set visibility "internal" at creation for anything that must not leave the organization (named prospects, amounts, salaries), before any share or export. The initiative sheet and the KPI definition are written by upsert_initiative_sheet and set_kpi_definition.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -976,11 +976,11 @@ There is one target per indicator, for the year, not one per month.`,
   {
     name: 'get_help',
     description:
-      'The manual of this server: what the X-Matrix holds, the review cycle and which tool does what (workflows), what a recurring agent does with each item of get_agenda (heartbeat), how to fill a matrix well: correlation strengths, drafts, visibility, sizes (modeling), what the prompts matrix_artifact and weekly_sync contain, for clients that do not show prompts (prompts), rights and plans (rights), error codes and what to do (errors), the local mode (local). Without a topic: the overview and the list of topics.',
+      'The manual of this server: what the X-Matrix holds, the review cycle and which tool does what (workflows), what a recurring agent does with each item of get_agenda (heartbeat), how to fill a matrix well: correlation strengths, drafts, visibility, sizes (modeling), how to coach the owner of an initiative by questions (coaching), which other tools to pair with Hoshin and how: finance, BI, CRM, projects, calendar, documents (companions), what the prompts matrix_artifact and weekly_sync contain, for clients that do not show prompts (prompts), rights and plans (rights), error codes and what to do (errors), the local mode (local). Without a topic: the overview and the list of topics.',
     inputSchema: {
       type: 'object',
       properties: {
-        topic: { type: 'string', enum: ['overview', 'workflows', 'heartbeat', 'modeling', 'coaching', 'prompts', 'rights', 'errors', 'local'], description: 'One topic; omit for the overview.' }
+        topic: { type: 'string', enum: ['overview', 'workflows', 'heartbeat', 'modeling', 'coaching', 'companions', 'prompts', 'rights', 'errors', 'local'], description: 'One topic; omit for the overview.' }
       }
     }
   },

@@ -1,5 +1,35 @@
 # Changelog
 
+## 4.10.1 — 2026-12-02
+
+### Fixed
+
+- `set_correlation` (hosted mode) returned `"correlation": null` on every write: the API answers with
+  the correlation itself, not under a `correlation` key. It now returns the correlation it wrote (ids,
+  titles, strength). The local mode was not affected.
+- `upsert_element` called north "3-5 year vision", while `get_help` says north lines are long-term
+  objectives that serve the vision (the vision itself is text, written with `set_strategic_context`).
+  Both now say long-term objectives.
+- The recommended number of elements per quadrant now matches what the completeness score counts:
+  north 3 to 5, east 3 to 7, south 5 to 10, west 3 to 6 (it said "3 to 5" for every quadrant).
+
+### Changed
+
+- `whoami` adds a plain-words `plan.note` when the plan limits are shown but not enforced (beta).
+- `get_matrix_summary` says it carries no element titles, points to `get_matrix_data` for the full
+  state, and tells where an unvalidated draft of the written frame sits
+  (`strategicContext.matrix.draft`).
+- `get_help` topic `modeling` states the indicator balance rule of the score (an annual objective or an
+  initiative is balanced when it reaches one result KPI and one performance KPI) and warns against links
+  added only to raise it.
+- `get_help` topic `companions`: which of the agent's other tools to pair with Hoshin, family by family
+  (KPI readings, initiatives, reviews, written frame).
+
+### Added
+
+- The plugin's skills can be served over MCP (`io.modelcontextprotocol/skills`, SEP-2640:
+  `skills/list`, `skills/get`, `skill://` resources), off unless `MCP_SKILLS=on`.
+
 ## 4.10.0 — 2026-11-18 (since 4.8.1)
 
 ### Added

@@ -517,7 +517,13 @@ export async function recordReview(api, args = {}) {
 
 // Identity and help (docs/sprint-identite-agent-et-plans.md): whoami, report_missing_capability.
 export async function whoami(api) {
-  return api('/api/whoami');
+  const result = await api('/api/whoami');
+  // "enforced": false next to a limit already passed read as a bug to an agent
+  // (field feedback, 2026-12-02): say it in words.
+  if (result?.plan && result.plan.enforced === false) {
+    result.plan.note = 'Beta: these limits are shown, not applied. Nothing is blocked today; going over a limit is not an error.';
+  }
+  return result;
 }
 
 export function capabilityRequestBody(args = {}) {

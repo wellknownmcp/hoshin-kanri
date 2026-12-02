@@ -38,6 +38,7 @@ import { computeAgenda } from './lib/agenda.js';
 import { VERSION } from './lib/version.js';
 import { registerAgendaResource } from './lib/agenda-resource.js';
 import { SERVER_INSTRUCTIONS, getHelp, localCapabilityReport } from './lib/help.js';
+import { attachSkills, loadSkillCatalog } from './lib/skills.js';
 
 // ============================================
 // CONFIGURATION
@@ -45,6 +46,8 @@ import { SERVER_INSTRUCTIONS, getHelp, localCapabilityReport } from './lib/help.
 
 const dataDir = process.env.HOSHIN_DATA_DIR || path.join(homedir(), 'hoshin-data');
 const store = createJsonStore({ dataDir });
+// The plugin's skills, when MCP_SKILLS=on and the folder ships with this copy (lib/skills.js).
+const SKILL_CATALOG = await loadSkillCatalog();
 
 // ============================================
 // TOOL HANDLERS
@@ -1071,7 +1074,10 @@ function buildServer({ era = 'legacy' } = {}) {
 
   // Resources (empty)
   // 2025: resources/subscribe starts the watch. 2026: the connection is the listen channel.
-  registerAgendaResource(server, async () => computeAgenda(await store.getAgendaInput(), { now: new Date() }), { watch: era === 'modern' ? 'always' : 'subscribe' });
+  registerAgendaResource(server, async () => computeAgenda(await store.getAgendaInput(), { now: new Date() }), {
+    watch: era === 'modern' ? 'always' : 'subscribe',
+    readSkill: attachSkills(server, SKILL_CATALOG),
+  });
 
   // Prompts
   server.setRequestHandler('prompts/list', async () => ({ prompts: promptsList }));

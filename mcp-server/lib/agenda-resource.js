@@ -9,6 +9,7 @@
 import { ResourceNotFoundError } from '@modelcontextprotocol/server';
 import { VIEW_HTML, VIEW_RESOURCE, VIEW_URI } from './matrix-view.js';
 import { ROADMAP_VIEW_HTML, ROADMAP_VIEW_RESOURCE, ROADMAP_VIEW_URI } from './roadmap-app-view.js';
+import { SKILL_URI_PREFIX } from './skills.js';
 
 export const AGENDA_URI = 'hoshin://agenda';
 
@@ -42,7 +43,7 @@ export function agendaFingerprint(agenda) {
  * - 'none' (2026-07-28 over HTTP): one server per request; lib/org-handlers.js watches.
  * resources/subscribe and unsubscribe exist only in 2025, so only 'subscribe' registers them.
  */
-export function registerAgendaResource(server, readAgenda, { pollMs = POLL_MS, watch = 'subscribe' } = {}) {
+export function registerAgendaResource(server, readAgenda, { pollMs = POLL_MS, watch = 'subscribe', readSkill = null } = {}) {
   let timer = null;
   let last = null;
   // watching: a watch is on (set before its first read, so a stop during that read wins).
@@ -72,7 +73,9 @@ export function registerAgendaResource(server, readAgenda, { pollMs = POLL_MS, w
   // lib/roadmap-app-view.js) are the other resources of this server.
   server.setRequestHandler('resources/list', async () => ({ resources: [RESOURCE, VIEW_RESOURCE, ROADMAP_VIEW_RESOURCE] }));
 
-  server.setRequestHandler('resources/read', async (request) => {
+  server.setRequestHandler('resources/read', async (request, ctx) => {
+    // The files of the skills this server serves (lib/skills.js), when they are on.
+    if (readSkill && request.params.uri.startsWith(SKILL_URI_PREFIX)) return readSkill(request.params.uri, ctx);
     if (request.params.uri === VIEW_URI) {
       return { contents: [{ uri: VIEW_URI, mimeType: VIEW_RESOURCE.mimeType, text: VIEW_HTML, _meta: VIEW_RESOURCE._meta }] };
     }
