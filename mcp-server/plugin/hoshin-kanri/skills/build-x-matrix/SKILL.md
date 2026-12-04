@@ -26,16 +26,31 @@ lines of the north quadrant serve the vision; they are not the vision.
 
 ## The frame first
 
+For a new matrix, call `create_matrix` first (with `parent_matrix_id` when it sits under another matrix)
+and give its `matrix_id` to `set_strategic_context` and every tool after it: without it, the draft goes to
+the default matrix. If the person already created an empty matrix for it, use that one.
+
 1. Read `strategicContext` in `get_matrix_data`. If the organization already wrote why it exists and where
    it wants to be, build from it and say so. A `draft` in it is a proposal nobody validated: treat it as
    such.
 2. If it is empty, ask before you propose a single line: why does the organization exist, where does it
    want to be at the horizon of this matrix, where does it start from, what does it give up? The person may
-   have said it already in the conversation or in a document: reuse their words.
+   have said it already in the conversation or in a document: reuse their words. The purpose is one text
+   for the whole organization: ask for it only when it is missing and this matrix covers the whole
+   organization. From a business-unit or site matrix, leave it to the people who own it.
 3. Store it with `set_strategic_context` (`purpose`, `vision`, `context`, `tradeoffs`; prose, not bullets).
    You write a draft. Give the person the link the tool returns: a person validates it in the app, never
    an agent. Do not wait for the validation to go on with the lines.
 4. Never invent a purpose or a vision to fill the field. An empty frame is better than yours.
+
+## Teach as you build
+
+Most people who build their first matrix are learning the method at the same time. At each step, say in
+one or two plain sentences why the method asks for it, then ask the question. For example: the frame
+comes first because every line must serve the vision; an annual objective is linked to initiatives
+because a goal nobody works on does not move; a KPI is linked to an initiative because it is how you
+see that the work paid off. One explanation per step, not a lecture; say more only when asked. Do this
+even when the person does not ask for it, and stop if they say they know the method.
 
 ## Writing
 

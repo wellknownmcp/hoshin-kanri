@@ -1,5 +1,19 @@
 # Changelog
 
+## Plugin 1.6.2 — 2026-12-04
+
+Server unchanged (5.0.4).
+
+### Changed
+
+- Skill `build-x-matrix`: a new section, "Teach as you build". Most people who build their first
+  matrix learn the method at the same time, so the agent says in one or two plain sentences why the
+  method asks for each step, then asks the question.
+- For a new matrix, the skill creates it first and gives its `matrix_id` to `set_strategic_context`
+  and every tool after it: without it, the draft of the frame went to the default matrix.
+- The purpose is asked only for a matrix that covers the whole organization; from a business-unit or
+  site matrix, the agent leaves it to the people who own it.
+
 ## 5.0.4 — 2026-12-02
 
 ### Changed
